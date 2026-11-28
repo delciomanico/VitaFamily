@@ -22,7 +22,7 @@ export function toUser(me: MeResponse): User {
 
 async function apiLogin(input: LoginInput): Promise<User> {
   const tokens = await apiFetch<TokenResponse>('/auth/login', { method: 'POST', body: input, auth: false })
-  setAccessToken(tokens.accessToken)
+  setAccessToken(tokens.accessToken, tokens.expiresIn)
   return toUser(await apiFetch<MeResponse>('/users/me'))
 }
 

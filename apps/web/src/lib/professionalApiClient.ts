@@ -1,5 +1,6 @@
 import { AppError } from './errors'
 import { parseJsonBody } from './safe'
+import { expiryFrom, isExpiring, singleFlight } from './session'
 import { apiBaseUrl, toErrorCode, type Problem } from './apiClient'
 import type { ProfessionalValidationStatus } from '@/types/professional'
 
@@ -11,9 +12,15 @@ import type { ProfessionalValidationStatus } from '@/types/professional'
  * (HttpOnly, caminho `/api/v1/professional-portal/auth`). O access token vive só em memória.
  */
 let professionalAccessToken: string | null = null
+let professionalExpiresAt: number | null = null
 
-export function setProfessionalAccessToken(token: string | null) {
+export function setProfessionalAccessToken(token: string | null, expiresIn?: number) {
   professionalAccessToken = token
+  professionalExpiresAt = token ? expiryFrom(expiresIn) : null
+}
+
+async function renewIfExpiring(): Promise<void> {
+  if (professionalAccessToken && isExpiring(professionalExpiresAt)) await refreshProfessionalAccessToken()
 }
 
 /** `ProfessionalTokenResponse` (openapi.yaml). */
@@ -55,8 +62,11 @@ export async function professionalApiFetch<T>(
   const headers: Record<string, string> = { ...options.headers }
   const isForm = options.body instanceof FormData
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
+  if (options.auth !== false) await renewIfExpiring()
+  let sentWith: string | null = null
   const send = () => {
-    if (options.auth !== false && professionalAccessToken) headers.Authorization = `Bearer ${professionalAccessToken}`
+    sentWith = options.auth !== false ? professionalAccessToken : null
+    if (sentWith) headers.Authorization = `Bearer ${sentWith}`
     return fetch(`${baseUrl}/professional-portal${path}`, {
       method: options.method ?? 'GET',
       headers,
@@ -66,9 +76,10 @@ export async function professionalApiFetch<T>(
   }
 
   let res = await send()
-  // Access token de 15 min expirado: uma tentativa de refresh (cookie) e repete o pedido.
-  if (res.status === 401 && options.auth !== false && !path.startsWith('/auth/') && (await refreshProfessionalAccessToken())) {
-    res = await send()
+  // Access token recusado: repete com o que outro pedido já renovou ou tenta um refresh (cookie).
+  if (res.status === 401 && options.auth !== false && !path.startsWith('/auth/')) {
+    const renewed = (professionalAccessToken !== null && professionalAccessToken !== sentWith) || (await refreshProfessionalAccessToken()) !== null
+    if (renewed) res = await send()
   }
 
   if (res.status === 204) return undefined as T
@@ -79,24 +90,25 @@ export async function professionalApiFetch<T>(
 }
 
 /** `POST /professional-portal/auth/refresh` (cookie + `X-Requested-With`); `null` se não houver sessão. */
-export async function refreshProfessionalAccessToken(): Promise<ProfessionalTokenResponse | null> {
+export const refreshProfessionalAccessToken: () => Promise<ProfessionalTokenResponse | null> = singleFlight('vita-professional-refresh', async () => {
   try {
     const tokens = await professionalApiFetch<ProfessionalTokenResponse>('/auth/refresh', {
       method: 'POST',
       auth: false,
       headers: { 'X-Requested-With': 'vita' },
     })
-    setProfessionalAccessToken(tokens.accessToken)
+    setProfessionalAccessToken(tokens.accessToken, tokens.expiresIn)
     return tokens
   } catch {
     return null
   }
-}
+})
 
 /** Descarrega a credencial do próprio profissional. */
 export async function professionalApiFetchBlob(path: string): Promise<Blob> {
   const baseUrl = apiBaseUrl()
   if (!baseUrl) throw new Error('VITE_API_URL não está configurado.')
+  await renewIfExpiring()
   const res = await fetch(`${baseUrl}/professional-portal${path}`, {
     credentials: 'include',
     headers: professionalAccessToken ? { Authorization: `Bearer ${professionalAccessToken}` } : {},

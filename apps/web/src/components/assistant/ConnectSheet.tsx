@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Sheet } from '@/components/app/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { PasswordInput } from '@/components/ui/Input'
 import { FormError } from '@/components/ui/states'
 import { hasApiBackend } from '@/lib/apiClient'
-import { requestGoogleToken } from '@/lib/ai/google'
+import { cancelGoogleSignIn, googleSignInPending, requestGoogleToken, watchGoogleSignIn } from '@/lib/ai/google'
 import { keyStore } from '@/lib/ai/keyStore'
 import { callProvider, ProviderError, providerLabel, type ProviderCredential, type ProviderInfo } from '@/lib/ai/providers'
 import { CONSENT_VERSION, consentIntro, consentPoints, minorNotice, providerOwner } from '@/lib/ai/texts'
@@ -59,9 +59,15 @@ export function ConnectSheet({ open, onClose, provider, member, familyId, onConn
   /** Passo em curso, para o utilizador saber o que está à espera. */
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const waitingGoogle = useSyncExternalStore(watchGoogleSignIn, googleSignInPending)
   const needsKey = provider.connect === 'apiKey'
   const label = providerLabel(provider.id)
   const who = member.isSelf ? 'os seus' : `os de ${member.name.split(' ')[0] ?? member.name}`
+
+  function close() {
+    cancelGoogleSignIn()
+    onClose()
+  }
 
   async function connect() {
     setError(null)
@@ -96,7 +102,7 @@ export function ConnectSheet({ open, onClose, provider, member, familyId, onConn
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={close}
       title={`Ligar ${label}`}
       description={consentIntro(label, providerOwner[provider.id], who)}
       stickyFooter
@@ -105,8 +111,8 @@ export function ConnectSheet({ open, onClose, provider, member, familyId, onConn
           <Button size="xl" fullWidth loading={busy} disabled={!agreed} onClick={() => void connect()}>
             {needsKey ? 'Ligar com esta chave' : 'Continuar com Google'}
           </Button>
-          <Button variant="ghost" size="lg" fullWidth onClick={onClose} disabled={busy}>
-            Agora não
+          <Button variant="ghost" size="lg" fullWidth onClick={waitingGoogle ? cancelGoogleSignIn : close} disabled={busy && !waitingGoogle}>
+            {waitingGoogle ? 'Cancelar' : 'Agora não'}
           </Button>
         </>
       }

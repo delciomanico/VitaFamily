@@ -1,5 +1,6 @@
 import { AppError, type ErrorCode } from './errors'
 import { parseJsonBody } from './safe'
+import { expiryFrom, isExpiring, singleFlight } from './session'
 
 /** Backend real (docs/05-api/openapi.yaml). Sem backend configurado, cai nos mocks (ver services/*). */
 const API_BASE_URL = import.meta.env.VITE_API_URL as string | undefined
@@ -64,9 +65,16 @@ export function toErrorCode(code: string): ErrorCode {
 
 /** Access token em memória (nunca em localStorage — authentication.md §1). */
 let accessToken: string | null = null
+let accessExpiresAt: number | null = null
 
-export function setAccessToken(token: string | null) {
+export function setAccessToken(token: string | null, expiresIn?: number) {
   accessToken = token
+  accessExpiresAt = token ? expiryFrom(expiresIn) : null
+}
+
+/** Token quase a expirar: renova antes de pedir (evita o 401 na consola e a repetição). */
+async function renewIfExpiring(): Promise<void> {
+  if (accessToken && isExpiring(accessExpiresAt)) await refreshAccessToken()
 }
 
 export function hasApiBackend(): boolean {
@@ -91,26 +99,25 @@ export async function apiFetch<T>(
   const headers: Record<string, string> = {}
   const isForm = options.body instanceof FormData
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
-  if (options.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const useAuth = options.auth !== false
+  if (useAuth) await renewIfExpiring()
+  let sentWith: string | null = null
+  const send = () => {
+    sentWith = useAuth ? accessToken : null
+    if (sentWith) headers.Authorization = `Bearer ${sentWith}`
+    return fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      credentials: 'include',
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
+    })
+  }
 
-  let res = await fetch(`${API_BASE_URL}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    credentials: 'include',
-    body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
-  })
-
-  if (res.status === 401 && options.auth !== false && !path.startsWith('/auth/')) {
-    const newToken = await refreshAccessToken()
-    if (newToken) {
-      headers.Authorization = `Bearer ${newToken}`
-      res = await fetch(`${API_BASE_URL}${path}`, {
-        method: options.method ?? 'GET',
-        headers,
-        credentials: 'include',
-        body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
-      })
-    }
+  let res = await send()
+  if (res.status === 401 && useAuth && !path.startsWith('/auth/')) {
+    // Outro pedido pode já ter renovado entretanto: nesse caso basta repetir com o token novo.
+    const renewed = (accessToken !== null && accessToken !== sentWith) || (await refreshAccessToken()) !== null
+    if (renewed) res = await send()
   }
 
   if (res.status === 204) return undefined as T
@@ -130,6 +137,7 @@ export async function apiFetch<T>(
 /** Descarrega um ficheiro binário (ex.: pacote de exportação .zip) da API real. */
 export async function apiFetchBlob(path: string): Promise<Blob> {
   if (!API_BASE_URL) throw new Error('VITE_API_URL não está configurado.')
+  await renewIfExpiring()
   const res = await fetch(`${API_BASE_URL}${path}`, {
     credentials: 'include',
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
@@ -141,8 +149,8 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
   return res.blob()
 }
 
-/** `POST /auth/refresh` (cookie `refresh_token`); falha silenciosamente se não houver sessão. */
-export async function refreshAccessToken(): Promise<string | null> {
+/** `POST /auth/refresh` (cookie `refresh_token`); falha silenciosamente se não houver sessão. Um só pedido de cada vez (ver session.ts). */
+export const refreshAccessToken: () => Promise<string | null> = singleFlight('vita-refresh', async () => {
   try {
     const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: 'POST',
@@ -151,9 +159,9 @@ export async function refreshAccessToken(): Promise<string | null> {
     })
     if (!res.ok) return null
     const data = (await res.json()) as TokenResponse
-    setAccessToken(data.accessToken)
+    setAccessToken(data.accessToken, data.expiresIn)
     return data.accessToken
   } catch {
     return null
   }
-}
+})

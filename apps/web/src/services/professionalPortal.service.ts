@@ -97,7 +97,7 @@ const apiImpl: typeof mockImpl = {
       ...json('POST', { email, password }),
       auth: false,
     })
-    setProfessionalAccessToken(tokens.accessToken)
+    setProfessionalAccessToken(tokens.accessToken, tokens.expiresIn)
     return { professionalId: tokens.professionalId, email: email.trim().toLowerCase(), validationStatus: tokens.validationStatus }
   },
   /** Retoma a sessão ao abrir o portal (cookie `professional_refresh_token`); o e-mail vem do perfil. */

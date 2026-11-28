@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AiAnswerView } from '@/components/assistant/AiAnswerView'
+import { CancelGoogleSignIn } from '@/components/assistant/CancelGoogleSignIn'
 import { Page } from '@/components/layout/Page'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
@@ -108,6 +109,7 @@ export function SymptomsPage() {
           </Button>
 
           {busy && <LoadingState rows={2} label="A pensar…" />}
+          <CancelGoogleSignIn />
           {result && <AiAnswerView result={result.value} disclaimer={result.disclaimer} />}
         </>
       )}

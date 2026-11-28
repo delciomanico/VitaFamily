@@ -11,8 +11,6 @@ const SCOPE = 'https://www.googleapis.com/auth/generative-language.retriever'
 const MESSAGE_TYPE = 'vita-google-oauth'
 /** Tempo máximo para o utilizador concluir a autorização. */
 export const OAUTH_TIMEOUT_MS = 120_000
-/** Depois de o pop-up fechar, ainda se espera pela mensagem (pode chegar a seguir). */
-const CLOSED_GRACE_MS = 1_500
 
 /** Segundo canal (mesma origem): a política COOP da página da Google pode cortar o `window.opener` do pop-up. */
 const openChannel = (): BroadcastChannel | null => (typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(MESSAGE_TYPE))
@@ -60,12 +58,33 @@ export function deliverOAuthResult(hash: string): void {
   window.close()
 }
 
+/*
+ * Não se consulta `popup.closed`: a política COOP da página da Google bloqueia-o e enche a consola de avisos. Quem fecha a janela cancela
+ * na app (botão «Cancelar»); sem isso, desiste-se ao fim de `OAUTH_TIMEOUT_MS`.
+ */
+let cancelCurrent: (() => void) | null = null
+const watchers = new Set<() => void>()
+function setCancel(next: (() => void) | null): void {
+  cancelCurrent = next
+  watchers.forEach((watcher) => watcher())
+}
+/** Desiste do pedido à Google que estiver à espera (sem efeito se não houver). */
+export const cancelGoogleSignIn = (): void => cancelCurrent?.()
+export const googleSignInPending = (): boolean => cancelCurrent !== null
+export function watchGoogleSignIn(watcher: () => void): () => void {
+  watchers.add(watcher)
+  return () => {
+    watchers.delete(watcher)
+  }
+}
+
 /** Abre o pop-up de consentimento Google e devolve o token (só em memória). Tem de ser chamado a partir de um toque do utilizador. */
 export function requestGoogleToken(): Promise<string> {
   const clientId = googleClientId()
   if (!clientId) return Promise.reject(new Error('GOOGLE_NOT_CONFIGURED'))
   const cached = cachedGoogleToken()
   if (cached) return Promise.resolve(cached)
+  cancelGoogleSignIn() // um pedido de cada vez
   const state = globalThis.crypto.randomUUID()
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   url.search = new URLSearchParams({
@@ -81,15 +100,14 @@ export function requestGoogleToken(): Promise<string> {
   if (!popup) return Promise.reject(new Error('POPUP_BLOCKED'))
   return new Promise<string>((resolve, reject) => {
     const channel = openChannel()
-    let closedAt: number | null = null
     let done = false
     const finish = (action: () => void) => {
       if (done) return
       done = true
       window.removeEventListener('message', onMessage)
-      window.clearInterval(watch)
       window.clearTimeout(limit)
       channel?.close()
+      setCancel(null)
       action()
     }
     type Message = { type?: string; token?: string; expiresIn?: number; state?: string; error?: string } | null
@@ -110,13 +128,9 @@ export function requestGoogleToken(): Promise<string> {
         if (data?.type === MESSAGE_TYPE && data.state === state) accept(data)
       }
     }
-    const watch = window.setInterval(() => {
-      if (!popup.closed) return
-      closedAt ??= Date.now()
-      if (Date.now() - closedAt >= CLOSED_GRACE_MS) finish(() => reject(new Error('OAUTH_CANCELLED')))
-    }, 500)
     const limit = window.setTimeout(() => finish(() => reject(new Error('OAUTH_CANCELLED'))), OAUTH_TIMEOUT_MS)
     window.addEventListener('message', onMessage)
+    setCancel(() => finish(() => reject(new Error('OAUTH_CANCELLED'))))
   })
 }
 

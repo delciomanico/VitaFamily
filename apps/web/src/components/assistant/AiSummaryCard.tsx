@@ -12,6 +12,7 @@ import { paths } from '@/routes/paths'
 import { aiService } from '@/services/ai.service'
 import type { AiProviderId, AiResult } from '@/types/ai'
 import { AiAnswerView } from './AiAnswerView'
+import { CancelGoogleSignIn } from './CancelGoogleSignIn'
 
 interface Props {
   memberId: string
@@ -71,6 +72,7 @@ export function AiSummaryCard({ memberId, range }: Props) {
         </div>
       )}
       {busy && <LoadingState rows={2} label="A pensar…" />}
+      <CancelGoogleSignIn />
       {result && <AiAnswerView result={result.value} disclaimer={result.disclaimer} />}
     </section>
   )

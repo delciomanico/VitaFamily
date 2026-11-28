@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cachedGoogleToken, clearGoogleToken, deliverOAuthResult, OAUTH_TIMEOUT_MS, parseOAuthHash, requestGoogleToken } from './google'
+import { cachedGoogleToken, cancelGoogleSignIn, clearGoogleToken, googleSignInPending, deliverOAuthResult, OAUTH_TIMEOUT_MS, parseOAuthHash, requestGoogleToken } from './google'
 
 describe('Continuar com Google', () => {
   it('lê o fragmento do retorno', () => {
@@ -45,5 +45,18 @@ describe('pop-up da Google', () => {
     const outcome = pending.catch((e: Error) => e.message)
     await vi.advanceTimersByTimeAsync(OAUTH_TIMEOUT_MS)
     expect(await outcome).toBe('OAUTH_CANCELLED')
+  })
+
+  it('«Cancelar» termina a espera e nunca se consulta popup.closed (aviso COOP)', async () => {
+    const { popup, pending } = openPopup()
+    const closed = vi.fn(() => false)
+    Object.defineProperty(popup, 'closed', { get: closed })
+    expect(googleSignInPending()).toBe(true)
+    const outcome = pending.catch((e: Error) => e.message)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    cancelGoogleSignIn()
+    expect(await outcome).toBe('OAUTH_CANCELLED')
+    expect(googleSignInPending()).toBe(false)
+    expect(closed).not.toHaveBeenCalled()
   })
 })
