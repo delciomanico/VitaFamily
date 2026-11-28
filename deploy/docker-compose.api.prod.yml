@@ -64,6 +64,26 @@ services:
     cap_drop: [ALL]
     restart: unless-stopped
 
+  backup:
+    # ADR-040 (deployment.md §5.1): executa os backups pedidos no painel admin e o horário diário. Sem porta, sem socket Docker; lê e
+    # escreve só `backup_runs`/`backup_settings` e grava ficheiros encriptados em BACKUP_DIR. Sem BACKUP_ENCRYPTION_PASSPHRASE o serviço
+    # arranca na mesma e os pedidos terminam «NOT_CONFIGURED» (nunca bloqueia o deploy nem grava em claro).
+    build:
+      context: ./backup
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?defina POSTGRES_USER em .env}
+      PGDATABASE: ${POSTGRES_DB:?defina POSTGRES_DB em .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+    networks: [dokploy-network]
+    volumes: ["${BACKUP_DIR:-/var/backups/vitafamily/postgres}:/backups"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
   postgres:
     image: postgres:16-alpine
     environment:
