@@ -9,7 +9,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * `auth`) — usado por operações que precisam de distinguir a sessão atual das restantes (ex.:
  * `changePassword` revoga "as outras sessões", `logout` revoga só esta).
  */
+/** ADR-040 (BR-ADM-10): papel do administrador; preenchido pelo guarda de `/admin/*`, lido da BD em cada pedido. */
+export type AdminRole = "SUPER_ADMIN" | "SUPPORT" | "MODERATOR";
+
 export interface ActorInfo {
+  adminRole?: AdminRole;
   userId: string;
   sessionId?: string;
   familyId?: string;

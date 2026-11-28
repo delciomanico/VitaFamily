@@ -141,7 +141,7 @@ export function toProblem(err: unknown, requestId: string): ProblemResult {
     requestId,
   };
 
-  // Em 5xx o detalhe não é exposto (exceção: 503, cujo detalhe é operacional, não de negócio).
+  // Em 5xx o detalhe não é exposto (exceção: 503, cujo detalhe é operacional ou a mensagem do administrador).
   if (status < 500 || status === 503) {
     if (domainError.detail) {
       body.detail = domainError.detail;

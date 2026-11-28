@@ -31,6 +31,7 @@ Regra: **dados reais só em produção** (NFR-OPS-04). Ferramentas de suporte/de
 | Portal da clínica (M14 P) | `CLINIC_LINK_CODE_SECRET` (segredo do HMAC dos códigos de ligação, BR-CLN-20; distinto por ambiente; rodá-lo invalida os códigos ativos, que duram só 10 min) |
 | Rede / proxies | `TRUST_PROXY` (default `1`): nº de saltos de proxy confiáveis (inteiro ≥ 0) **ou** lista de IP/CIDR separada por vírgulas; qualquer outro valor (ex. `true`) falha no arranque. Determina `req.ip` (rate limits e auditoria). **Produção: `2`** (Traefik → nginx do `web` → `api`, ADR-017/019); `3` se houver CDN à frente. Ver `deployment.md` §4. |
 | Receita digital (MK4, BR-MKT-79) | `DIGITAL_PRESCRIPTION_ENABLED` (`false` por omissão; lida no arranque, reiniciar a API para mudar; **nunca ligar sem o parecer jurídico**, OP-61/OP-125) |
+| Backups (ADR-040, `deployment.md` §5.1) | `BACKUP_ENCRYPTION_PASSPHRASE` (≥ 20 caracteres; só o serviço `backup` a usa; guardar fora da VPS), `BACKUP_DIR` (omissão `/var/backups/vitafamily/postgres`). Horário e retenção definem-se no painel. |
 | Observabilidade | `METRICS_ENABLED`, `SENTRY_DSN` (opcional; com redação de dados) |
 
 ## 3. Segredos

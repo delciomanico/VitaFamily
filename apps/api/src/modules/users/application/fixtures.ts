@@ -52,6 +52,18 @@ export class FakeUsersRepository implements UsersRepository<FakeTrx> {
     return Promise.resolve();
   }
 
+  lockAdmins(_trx: FakeTrx): Promise<User[]> {
+    return Promise.reject(new Error("não usado nestes testes"));
+  }
+
+  listActiveNonAdminIds(_trx: FakeTrx): Promise<string[]> {
+    return Promise.reject(new Error("não usado nestes testes"));
+  }
+
+  findBriefs(_trx: FakeTrx): Promise<{ id: string; email: string; name: string }[]> {
+    return Promise.reject(new Error("não usado nestes testes"));
+  }
+
   setPlatformRole(_trx: FakeTrx, id: string, role: User["platformRole"]): Promise<User> {
     const user = this.byId.get(id);
     if (!user) throw new Error("utilizador inexistente no fake");

@@ -228,6 +228,26 @@ Testes gerados desta secção: `TC-AZ-PRC-01..06`.
 ## 7. Administração da plataforma (`PLATFORM_ADMIN`, ADR-023)
 
 Segue §2.2: só ações `ADMIN_*`; **nunca** dados de saúde (BR-PRV-07, BR-ADM-01); `admin` não importa módulos de saúde.
+
+### 7.0 Papéis (ADR-040, BR-ADM-10..13)
+
+Um único guarda em `/admin/*`, antes de qualquer controller: sem sessão ⇒ `401`; não administrador, conta não `ACTIVE`, sem papel ou sem a permissão ⇒ `403 FORBIDDEN`; prefixo não listado ⇒ só `SUPER_ADMIN`. A comparação ignora maiúsculas (o Express também). Onde as tabelas abaixo dizem `PLATFORM_ADMIN` entende-se «administrador com a permissão desta tabela».
+
+| Permissão | Rotas | SUPER_ADMIN | SUPPORT | MODERATOR |
+|---|---|---|---|---|
+| (qualquer papel) | `/admin/me` | sim | sim | sim |
+| `users` | `/admin/users*` | sim | sim (nunca sobre outro administrador) | não |
+| `support` | `/admin/support-threads*`, `/admin/announcements*` | sim | sim | não |
+| `broadcast` | aviso para grupos ou todos (verificado no caso de uso) | sim | não | não |
+| `clinics` | `/admin/clinics*` | sim | não | sim |
+| `professionals` | `/admin/professionals*`, `/admin/specialties*` | sim | não | sim |
+| `moderation` | `/admin/message-reports*`, `/admin/payment-disputes*`, `/admin/review-reports*` | sim | não | sim |
+| `admins` | `/admin/admins*` | sim | não | não |
+| `settings` | `/admin/settings*` | sim | não | não |
+| `backups` | `/admin/backups*` | sim | não | não |
+
+Conversas de suporte e avisos do lado do utilizador (`/users/me/inbox`, `/users/me/support-threads*`, `/users/me/announcements*`): só o próprio; recurso de outro utilizador ⇒ `404`.
+
 | Ação | Quem | Notas |
 |---|---|---|
 | Listar/pesquisar utilizadores (`q`, `status`) e ver detalhe operacional | PLATFORM_ADMIN | Sem famílias/membros/saúde (BR-ADM-01). |

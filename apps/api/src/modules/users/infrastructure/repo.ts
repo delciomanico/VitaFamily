@@ -3,7 +3,7 @@ import { sql, type Kysely } from "kysely";
 import type { Database } from "../../../platform/db/index.js";
 import { decodeCursor, encodeCursor } from "../../../platform/page/index.js";
 import type { AccountListFilter, AccountPage, NewUserRecord, ProfileChanges, Suspension, UsersRepository } from "../application/ports.js";
-import type { User } from "../domain/user.js";
+import type { AdminRole, User } from "../domain/user.js";
 import "./schema.js";
 
 interface UserRow {
@@ -15,6 +15,7 @@ interface UserRow {
   timezone: string;
   status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED";
   platform_role: "NONE" | "PLATFORM_ADMIN";
+  admin_role: "SUPER_ADMIN" | "SUPPORT" | "MODERATOR" | null;
   email_verified_at: Date | null;
   terms_accepted_version: string;
   terms_accepted_at: Date;
@@ -33,6 +34,7 @@ function toDomain(row: UserRow): User {
     timezone: row.timezone,
     status: row.status,
     platformRole: row.platform_role,
+    ...(row.admin_role ? { adminRole: row.admin_role } : {}),
     termsAcceptedVersion: row.terms_accepted_version,
     termsAcceptedAt: row.terms_accepted_at,
     createdAt: row.created_at,
@@ -58,6 +60,7 @@ const SELECT_COLUMNS = [
   "timezone",
   "status",
   "platform_role",
+  "admin_role",
   "email_verified_at",
   "terms_accepted_version",
   "terms_accepted_at",
@@ -198,14 +201,32 @@ export class KyselyUsersRepository implements UsersRepository<Kysely<Database>> 
     return toDomain(row);
   }
 
-  async setPlatformRole(trx: Kysely<Database>, id: string, role: User["platformRole"]): Promise<User> {
+  async setPlatformRole(trx: Kysely<Database>, id: string, role: User["platformRole"], adminRole?: AdminRole): Promise<User> {
     const row = await trx
       .updateTable("users")
-      .set({ platform_role: role, updated_at: sql`now()` })
+      .set({ platform_role: role, admin_role: role === "PLATFORM_ADMIN" ? (adminRole ?? "SUPER_ADMIN") : null, updated_at: sql`now()` })
       .where("id", "=", id)
       .returning(SELECT_COLUMNS)
       .executeTakeFirstOrThrow();
     return toDomain(row);
+  }
+
+  async lockAdmins(trx: Kysely<Database>): Promise<User[]> {
+    // `FOR UPDATE` por ordem de id: serializa mudanças de papel e suspensões de administradores (BR-ADM-13).
+    const rows = await trx.selectFrom("users").select(SELECT_COLUMNS).where("platform_role", "=", "PLATFORM_ADMIN").orderBy("id").forUpdate().execute();
+    return rows.map(toDomain);
+  }
+
+  async listActiveNonAdminIds(trx: Kysely<Database>, onlyIds?: string[]): Promise<string[]> {
+    if (onlyIds?.length === 0) return [];
+    let query = trx.selectFrom("users").select("id").where("status", "=", "ACTIVE").where("platform_role", "=", "NONE");
+    if (onlyIds) query = query.where("id", "in", onlyIds);
+    return (await query.execute()).map((row) => row.id);
+  }
+
+  async findBriefs(trx: Kysely<Database>, ids: string[]): Promise<{ id: string; email: string; name: string }[]> {
+    if (ids.length === 0) return [];
+    return trx.selectFrom("users").select(["id", "email", "name"]).where("id", "in", ids).execute();
   }
 
   async deleteById(trx: Kysely<Database>, id: string): Promise<void> {

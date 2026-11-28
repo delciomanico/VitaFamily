@@ -102,6 +102,10 @@ export const MODULE_DEPENDENCIES: Record<string, string[]> = {
   ],
   lifecycle: ["families", "documents", "notifications", "audit"],
   admin: ["users", "clinics", "auth", "audit"],
+  // ADR-040: só `audit`; utilizadores, famílias e envio entram por portas ligadas em main.
+  "platform-settings": ["audit"],
+  support: ["audit"],
+  backups: ["audit"],
 };
 
 /**

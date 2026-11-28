@@ -368,3 +368,23 @@ CHECK `expires_at > created_at AND expires_at <= created_at + interval '30 days'
 **Eliminação em cascata (ADR-039, BR-AI-16):** `users`/`family_members`/`families` → cascata para `ai_consents`. **Retenção:** job `ai-assistant.purge-consents` (diário) apaga as linhas com `revoked_at` há mais de **24 meses** (as ativas nunca); a exportação do titular inclui-as (sem chaves).
 
 **Sem tabela de sessões:** o `sessionToken` é um token assinado (HMAC, 15 min) com `userId`, `memberId`, `provider`, `kind`, `guardrailsVersion` e `jti`; o desfecho vai só para a auditoria (`audit.md`). Os *guardrails* são configuração versionada no código/ficheiro do servidor, não da BD.
+
+## 16. Administração da plataforma (ADR-040; migração `0048_platform_admin.sql`)
+
+**users (alteração)** — `admin_role admin_role` NULL; CHECK `admin_role IS NULL OR platform_role = 'PLATFORM_ADMIN'`; os `PLATFORM_ADMIN` existentes passam a `SUPER_ADMIN`.
+
+**platform_settings** (módulo `platform-settings`) — `key text PK` · `value jsonb NN` · `updated_by uuid FK→users SET NULL` · `updated_at`. Chaves: `service:<serviço>`, `ai:providers`. Sem linha ⇒ valor por omissão (ligado).
+
+**support_threads** (módulo `support`) — `user_id NN FK→users CASCADE` · `subject text` (3–120) · `status support_thread_status` · `opened_by support_side` · `last_seq int` · `last_admin_seq int` · `user_read_seq`, `admin_read_seq` · `last_message_at` · `closed_at` (preenchido sse `CLOSED`) · `client_message_id uuid NN`, UNIQUE `(user_id, client_message_id)`.
+
+**support_messages** — `thread_id FK CASCADE` · `seq int` UNIQUE por conversa · `side` · `sender_user_id FK→users SET NULL` · `body` (1–2000) · `client_message_id uuid`, UNIQUE parcial `(thread_id, client_message_id)` · `created_at`.
+
+**announcements** — `title` (3–120) · `body` (1–1000) · `audience announcement_audience` · `push bool` · `email bool` · `created_by FK→users SET NULL` · `client_request_id uuid UNIQUE` · `recipient_count int` · `created_at`.
+
+**announcement_recipients** — PK `(announcement_id, user_id)`, ambas CASCADE · `read_at` · `created_at`.
+
+**user_notices** (outbox de push/e-mail) — `user_id CASCADE` · `kind notice_kind` (`ANNOUNCEMENT`, `SUPPORT_MESSAGE`) · `ref_id uuid` (aviso ou conversa) · `channel notification_channel` · `status notice_status` · `attempts` · `next_attempt_at` · `sent_at` · `error_code` · `created_at`; UNIQUE parcial `(kind, ref_id, user_id, channel) WHERE status = 'PENDING'`.
+
+**backup_settings** (módulo `backups`; uma só linha) — `enabled` · `hour_utc` (0–23) · `retention_days` (7–30) · `agent_seen_at` · `agent_configured` · `updated_by` · `updated_at`.
+
+**backup_runs** — `trigger backup_trigger` · `status backup_status` · `requested_by FK→users SET NULL` · `requested_at`, `started_at`, `finished_at` · `file_name` · `size_bytes bigint` · `sha256` · `error_code` · `file_removed_at`; UNIQUE parcial que permite **uma** linha `REQUESTED`/`RUNNING`. O serviço `backup` do compose escreve aqui por SQL (`deploy/backup/agent.sh`).

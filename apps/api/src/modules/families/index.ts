@@ -163,6 +163,8 @@ export interface FamiliesModule {
   // Contagem (sem nomes nem ids) para o detalhe operacional do Platform Admin (BR-ADM-01, D4/R10);
   // ligada a `admin` por porta no composition root.
   countFamiliesOfUser: (trx: Kysely<Database>, userId: string) => Promise<number>;
+  /** ADR-040: destinatários de avisos por grupo (ligada a `support` por porta). */
+  listUserIdsByMembership: (trx: Kysely<Database>, role?: "FAMILY_ADMIN" | "FAMILY_MEMBER") => Promise<string[]>;
 }
 
 /** Composition root chama isto uma vez por processo (main/api.ts). */
@@ -242,6 +244,7 @@ export function createFamiliesModule(deps: FamiliesModuleDeps): FamiliesModule {
       return invitation?.type ?? null;
     },
     countFamiliesOfUser: async (trx, userId) => (await membersRepo.listFamilyIdsForUser(trx, userId)).length,
+    listUserIdsByMembership: (trx, role) => membersRepo.listUserIdsByMembership(trx, role),
     findMemberByUserId: (trx, familyId, userId) => membersRepo.findByUserId(trx, familyId, userId),
     findMemberById: (trx, familyId, memberId) => membersRepo.findById(trx, familyId, memberId),
     findActiveSelfMemberOfUser: (trx, userId) => membersRepo.findActiveSelfOfUser(trx, userId),

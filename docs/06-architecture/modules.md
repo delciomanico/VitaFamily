@@ -50,6 +50,11 @@ Dois pontos de entrada no mesmo binário: `vita api` e `vita worker` (ver `cmd/v
 | **ai-assistant** (M18, ADR-039, nota 40; **declarativo até ao arranque de M18; PROPOSTA**) | `AiConsent` (`schema.md` §15), contexto minimizado para o assistente (compõe leituras de `reports`/`family`, sem nomes), `sessionToken` assinado, *guardrails* versionados e ações `USE_AI_ASSISTANT`; **sem porta para fornecedor de IA no servidor** (a chamada é do dispositivo) | access, reports (porta de leitura do Resumo de saúde), family (faixa etária), audit, `RateLimiter` (platform), specialties de `professionals` (leitor do catálogo `HEALTH`) | — |
 | **record-sharing** (MK4, ADR-037, nota 38; **declarativo até ao arranque de MK4**) | `RecordShare` e `RecordShareView` (`schema.md` §14): partilha de categorias dos registos de um membro com um profissional, ancorada numa marcação `CONFIRMED`/`COMPLETED`, prazo (24 h/7 d/30 d/fim da consulta + 24 h; ≤ 30 dias), visualização única, abertura com reavaliação a cada pedido, registo de acessos visível à família, revogação, retenção de 24 meses; rotas `/families/{f}/members/{m}/record-shares*` (família, `AccessPolicy` via porta) e `/professional-portal/shares*` (portal, `ProfessionalActorInfo`). **Sem rotas de admin.** **Sem ficheiros.** | **só** `audit` (+ `platform`) | — (nenhum módulo o importa; só `main/`) |
 | **admin** | Contas (listar/pesquisar, detalhe, suspender, reativar, repor acesso — ADR-023) e rotas `/admin`; delega as clínicas parceiras (e as suas contas de portal) em `clinics`. Sem acesso a dados de saúde. | users, clinics, auth (só porta de reposição de acesso, nota 22), audit | — |
+| **platform-settings** (ADR-040) | `platform_settings`: catálogo de serviços desligáveis, mensagem, fornecedores/modelos de IA; `GET /platform/config`, `/admin/settings/*` e o **portão de serviços** (`503 SERVICE_DISABLED`) montado antes das rotas. Os outros módulos não o importam. | audit | `PlatformSettingsModule` |
+| **support** (ADR-040) | Conversas de suporte, avisos e a *outbox* `user_notices`; utilizadores, famílias e envio push/e-mail entram por portas ligadas em `main`. Sem dados de saúde. | audit | `SupportModule` |
+| **backups** (ADR-040) | `backup_settings`/`backup_runs`: pedido, horário e estado. Quem executa é o serviço `backup` do compose, fora da API. | audit | `BackupsModule` |
+
+**ADR-040:** o guarda de papéis de `/admin/*` pertence a `admin` e é montado em `main` antes de todos os routers; os módulos com rotas `/admin/*` mantêm a verificação `platformAdmin` como segunda barreira.
 
 ## 3. Regras de dependência (verificadas por teste de arquitetura)
 
@@ -147,6 +152,8 @@ Dois pontos de entrada no mesmo binário: `vita api` e `vita worker` (ver `cmd/v
 | `families.expire-invitations` | horário | PENDING → EXPIRED. |
 | `auth.cleanup` | diário | Tokens/sessões expirados. |
 | `audit.purge` | diário | Remover logs com >24 meses. |
+| `support.deliver-notices` | 1 min (ADR-040) | Envia push/e-mail da *outbox* `user_notices` (retry; ignora o que já foi lido). |
+| `support.purge-expired` | diário (ADR-040, BR-SUP-13) | Apaga conversas fechadas e avisos com mais de 12 meses. |
 | `clinic-patients.purge-link-codes` | diário (M14 P, BR-CLN-20) | Apaga `clinic_link_codes` expirados ou usados há mais de 24 h (idempotente; sem auditoria por linha, uma entrada `SYSTEM` com contagem). |
 | `clinics.generate-schedule` | diário (M14 a2, BR-CLN-12) | Para cada regra ativa de profissional/serviço ativos, gerar `ClinicSlot` da janela de 8 semanas (idempotente: `ON CONFLICT DO NOTHING`; ignora passado, bloqueios e sobreposições); auditoria `CLINIC_SCHEDULE_GENERATE` como `SYSTEM`, só contagens. |
 | `professionals.expire-credentials` | diário (MK1, BR-MKT-21) | `APPROVED` com credencial exigida caducada (`valid_until` < hoje em `Africa/Luanda`) → `NEEDS_INFO` + `ValidationCase EXPIRED` (`SYSTEM`); idempotente; uma entrada de auditoria com contagem. |

@@ -564,13 +564,15 @@ describe("integração: migração 0044 (MK2) e restrições de conversations/me
         [u, `u-${u}@teste.pt`],
       );
       await legacy.query("INSERT INTO families (id, name) VALUES ($1,'F')", [f]);
+      // `users.admin_role` chega com a 0048 (ADR-040), que também corre aqui: fica fora da comparação.
+      const utilizadores = "SELECT to_jsonb(t) - 'admin_role' AS row FROM users t";
       const antes = JSON.stringify([
-        (await legacy.query("SELECT * FROM users")).rows,
+        (await legacy.query(utilizadores)).rows,
         (await legacy.query("SELECT * FROM families")).rows,
       ]);
       await runMigrations(legacy, defaultMigrationsDir());
       const depois = JSON.stringify([
-        (await legacy.query("SELECT * FROM users")).rows,
+        (await legacy.query(utilizadores)).rows,
         (await legacy.query("SELECT * FROM families")).rows,
       ]);
       expect(depois).toBe(antes);

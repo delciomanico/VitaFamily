@@ -22,6 +22,7 @@ export interface UsersTable {
   timezone: string;
   status: Generated<"PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED">;
   platform_role: Generated<"NONE" | "PLATFORM_ADMIN">;
+  admin_role: ColumnType<"SUPER_ADMIN" | "SUPPORT" | "MODERATOR" | null, "SUPER_ADMIN" | "SUPPORT" | "MODERATOR" | null | undefined, "SUPER_ADMIN" | "SUPPORT" | "MODERATOR" | null>;
   email_verified_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   terms_accepted_version: string;
   terms_accepted_at: ColumnType<Date, Date, Date>;

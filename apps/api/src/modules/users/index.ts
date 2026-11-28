@@ -15,7 +15,7 @@ import type { User } from "./domain/user.js";
 import { KyselyUsersRepository } from "./infrastructure/repo.js";
 import { createUsersRouter } from "./interface/router.js";
 
-export type { User, UserStatus, PlatformRole } from "./domain/user.js";
+export type { User, UserStatus, PlatformRole, AdminRole } from "./domain/user.js";
 export type { UserView } from "./application/get-me.js";
 export type { NewUserRecord, ProfileChanges } from "./application/ports.js";
 export type { UpdateMeInput } from "./application/update-me.js";
@@ -41,6 +41,10 @@ export interface UsersModule {
   setSuspension: ReturnType<typeof createRawOperations<Kysely<Database>>>["setSuspension"];
   // Para o CLI `create-platform-admin` (environment.md §4).
   setPlatformRole: ReturnType<typeof createRawOperations<Kysely<Database>>>["setPlatformRole"];
+  // ADR-040: gestão de administradores (`admin`) e destinatários de avisos (`support`, por porta).
+  lockAdmins: ReturnType<typeof createRawOperations<Kysely<Database>>>["lockAdmins"];
+  listActiveNonAdminIds: ReturnType<typeof createRawOperations<Kysely<Database>>>["listActiveNonAdminIds"];
+  findBriefs: ReturnType<typeof createRawOperations<Kysely<Database>>>["findBriefs"];
   // Para `lifecycle` (UC-ACC-05): eliminação definitiva depois de os dados de família saírem.
   deleteAccount: ReturnType<typeof createRawOperations<Kysely<Database>>>["deleteAccount"];
 }
@@ -74,6 +78,9 @@ export function createUsersModule(deps: UsersModuleDeps): UsersModule {
     listAccounts: rawOperations.listAccounts,
     setSuspension: rawOperations.setSuspension,
     setPlatformRole: rawOperations.setPlatformRole,
+    lockAdmins: rawOperations.lockAdmins,
+    listActiveNonAdminIds: rawOperations.listActiveNonAdminIds,
+    findBriefs: rawOperations.findBriefs,
     deleteAccount: rawOperations.deleteAccount,
   };
 }

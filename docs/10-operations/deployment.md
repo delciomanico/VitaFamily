@@ -67,5 +67,9 @@ segundo *bucket* de objetos (linha "Objetos" abaixo) é configuração do fornec
 | Restauro | Ensaiado em staging **trimestralmente** e antes de cada release maior; **RTO ≤ 8 h**; procedimento escrito. |
 | Apagamento (N6) | Dados eliminados desaparecem dos backups por expiração em ≤30 dias; **não** se restaura um backup para recuperar dados apagados a pedido do titular sem reaplicar os apagamentos (registo de apagamentos a reaplicar `[procedimento operacional]`). |
 
+### 5.1 Serviço `backup` (ADR-040)
+O compose de produção da API inclui o serviço `backup` (`deploy/backup/`): sem porta, sem socket Docker, lê pedidos e horário em `backup_runs`/`backup_settings`, escreve `vitafamily-postgres-<UTC>.dump.enc` em `BACKUP_DIR` (omissão `/var/backups/vitafamily/postgres`, montado do anfitrião) no mesmo formato do script, pelo que `restore-postgres.sh` restaura qualquer um dos dois. Variáveis (segredos no Dokploy): `BACKUP_ENCRYPTION_PASSPHRASE` (≥ 20 caracteres; **guardar fora da VPS** — sem ela os backups não se recuperam) e `BACKUP_DIR`. Sem frase-chave o serviço corre e os pedidos terminam `NOT_CONFIGURED`.
+**Com o serviço ativo, retirar o `cron` de `backup-postgres.sh`** (senão há dois backups e só um aparece no painel). O restauro continua manual no servidor (os ficheiros do serviço pertencem a `root` com modo `0600`: correr `restore-postgres.sh` com `sudo`). Pendente: ficheiros do MinIO (OP-145) e cópia fora da VPS (OP-150).
+
 ## 6. Gestão de alterações
 Mudanças de infraestrutura e de configuração seguem o mesmo controlo de alterações; alterações a decisões documentadas exigem ADR.

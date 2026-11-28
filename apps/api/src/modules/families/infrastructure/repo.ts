@@ -251,6 +251,12 @@ export class KyselyMembersRepository implements MembersRepository<Kysely<Databas
     return row ? toMember(row) : null;
   }
 
+  async listUserIdsByMembership(trx: Kysely<Database>, role?: FamilyRole): Promise<string[]> {
+    let query = trx.selectFrom("family_members").select("user_id").distinct().where("user_id", "is not", null).where("role", "is not", null);
+    if (role) query = query.where("role", "=", role);
+    return (await query.execute()).flatMap((row) => (row.user_id ? [row.user_id] : []));
+  }
+
   async listFamilyIdsForUser(
     trx: Kysely<Database>,
     userId: string,

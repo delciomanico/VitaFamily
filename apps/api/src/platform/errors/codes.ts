@@ -50,7 +50,8 @@ export type ErrorCode =
   | "AI_CONSENT_REQUIRED"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR"
-  | "SERVICE_UNAVAILABLE";
+  | "SERVICE_UNAVAILABLE"
+  | "SERVICE_DISABLED";
 
 interface CatalogEntry {
   status: number;
@@ -107,6 +108,7 @@ export const errorCatalog: Record<ErrorCode, CatalogEntry> = {
   RATE_LIMITED: { status: 429, title: "Demasiados pedidos" },
   INTERNAL_ERROR: { status: 500, title: "Erro interno" },
   SERVICE_UNAVAILABLE: { status: 503, title: "Serviço indisponível" },
+  SERVICE_DISABLED: { status: 503, title: "Serviço desligado" },
 };
 
 /** Estado HTTP do código. */

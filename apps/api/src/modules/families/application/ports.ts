@@ -76,6 +76,8 @@ export interface MembersRepository<Trx> {
   findByUserId(trx: Trx, familyId: string, userId: string): Promise<FamilyMember | null>;
   /** Família(s) de que `userId` é membro — só para `listFamilies`/"myRole" (FR-FAM-02). */
   listFamilyIdsForUser(trx: Trx, userId: string): Promise<{ familyId: string; role: FamilyRole }[]>;
+  /** ADR-040: contas com pertença (opcionalmente com um papel) — só ids, para os destinatários de avisos. */
+  listUserIdsByMembership(trx: Trx, role?: FamilyRole): Promise<string[]>;
   listByFamily(trx: Trx, familyId: string): Promise<FamilyMember[]>;
   countByFamily(trx: Trx, familyId: string): Promise<number>;
   countActiveAdmins(trx: Trx, familyId: string): Promise<number>;

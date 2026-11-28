@@ -2987,3 +2987,23 @@ As rotas `/clinic-portal/*` usam um **token distinto** do de User: `Authorizatio
 ### Schemas de MK4 (resumo; detalhe em `openapi.yaml`)
 
 **RecordShareCategory** — ALLERGIES|CONDITIONS|MEDICATION|APPOINTMENTS|EXAMS (as de `SharingGrant`) · **ShareValidity** — H24|D7|D30|UNTIL_CONSULTATION_END_PLUS_24H · **RecordShareStatus** — ACTIVE|EXPIRED|REVOKED|CONSUMED (`EXPIRED` derivado) · **RecordShareOptions** — `bookingId`, `professional`, `professionalCategory`, `allowedCategories`, `validities` [{`validity`, `expiresAt`, `eligible`}], `viewOnceAllowed`, `maxActive`, `activeCount` · **CreateRecordShareRequest** — `bookingId`, `categories`, `validity`, `viewOnce?`, `clientRequestId?` · **RecordShare** — `id`, `bookingId`, `professional`, `categories`, `validity`, `viewOnce`, `status`, `expiresAt`, `revokedAt?`, `consumedAt?`, `viewCount`, `lastViewedAt?`, `createdAt` · **RecordShareView** — `viewNo`, `viewedAt`, `professionalName`, `categories` · **ProfessionalShare** — `id`, `bookingId`, `participantLabel`, `categories`, `validity`, `viewOnce`, `status`, `expiresAt`, `openCount`, `lastOpenedAt?`, `canOpen`, `createdAt` (nunca ids de família/membro/utilizador) · **SharedRecordsView** — `shareId`, `participantLabel`, `openedAt`, `expiresAt`, `viewOnce`, `ageYears` (idade em anos completos, derivada na leitura; **sem** data de nascimento nem nome; OP-119), `watermark` {`professionalName`, `openedOn`} e **só as secções das categorias concedidas** (omitidas, nunca `null`): `allergies`, `bloodType`, `conditions`, `medications`, `appointments`, `examinations` (sem outra identificação, notas, motivos, documentos nem ids; BR-MKT-68) · **ProfessionalPrescriptionInput** — `notes?`, `medications` · **ProfessionalPrescription** — `bookingId`, `issuedOn`, `notes?`, `medications`, `createdAt` (sem ids de receita nem de membro).
+
+## Administração da plataforma, apoio e avisos (ADR-040) — CONTRATUAL
+
+Detalhe (pedidos, respostas, erros) em `openapi.yaml`; papéis em `authorization.md` §7.0; regras `BR-ADM-10..34` e `BR-SUP-*`.
+
+| Rota | Operações | Quem |
+|---|---|---|
+| `GET /platform/config` | serviços ligados e modelos de IA | público |
+| `GET /admin/me` | papel e permissões | qualquer administrador |
+| `GET/POST /admin/admins`, `PUT/DELETE /admin/admins/{userId}` | administradores | `SUPER_ADMIN` |
+| `GET /admin/settings/services`, `PUT /admin/settings/services/{serviceKey}` | interruptores | `SUPER_ADMIN` |
+| `GET/PUT /admin/settings/ai` | fornecedores e modelos | `SUPER_ADMIN` |
+| `GET /admin/backups`, `POST /admin/backups/runs`, `PUT /admin/backups/schedule` | backups | `SUPER_ADMIN` |
+| `GET/POST /admin/support-threads`, `GET /{threadId}`, `GET/POST …/messages`, `POST …/read\|close\|reopen` | apoio (equipa) | `SUPER_ADMIN`, `SUPPORT` |
+| `GET/POST /admin/announcements` | avisos | `SUPER_ADMIN`; `SUPPORT` só a escolhidos |
+| `GET /users/me/inbox`, `GET /users/me/announcements`, `POST …/{announcementId}/read` | caixa do utilizador | o próprio |
+| `GET/POST /users/me/support-threads`, `GET /{threadId}`, `GET/POST …/messages`, `POST …/read` | apoio (utilizador) | o próprio |
+
+Um serviço desligado responde `503 SERVICE_DISABLED` às ações novas (BR-ADM-14).
+

@@ -6,10 +6,11 @@ import { newId } from "../../../platform/ids/index.js";
 import type { AuditEvent } from "../../audit/index.js";
 
 type PlatformRole = "NONE" | "PLATFORM_ADMIN";
+type AdminRole = "SUPER_ADMIN" | "SUPPORT" | "MODERATOR";
 
 export interface PlatformAdminUsersPort<Trx> {
-  byEmail: (trx: Trx, email: string) => Promise<{ id: string; status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED"; platformRole: PlatformRole } | null>;
-  setPlatformRole: (trx: Trx, id: string, role: PlatformRole) => Promise<unknown>;
+  byEmail: (trx: Trx, email: string) => Promise<{ id: string; status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED"; platformRole: PlatformRole; adminRole?: AdminRole } | null>;
+  setPlatformRole: (trx: Trx, id: string, role: PlatformRole, adminRole?: AdminRole) => Promise<unknown>;
 }
 
 export interface CreatePlatformAdminDeps<Trx> {
@@ -26,9 +27,10 @@ export function createCreatePlatformAdminUseCase<Trx>(deps: CreatePlatformAdminD
     return deps.withTransaction(async (trx) => {
       const user = await deps.users.byEmail(trx, email);
       if (!user) return "NOT_FOUND";
-      if (user.platformRole === "PLATFORM_ADMIN") return "ALREADY_ADMIN";
+      // BR-ADM-11: a CLI cria ou RECUPERA um Super admin (ex.: o último saiu).
+      if (user.platformRole === "PLATFORM_ADMIN" && user.adminRole === "SUPER_ADMIN") return "ALREADY_ADMIN";
       if (user.status !== "ACTIVE") return "NOT_ACTIVE";
-      await deps.users.setPlatformRole(trx, user.id, "PLATFORM_ADMIN");
+      await deps.users.setPlatformRole(trx, user.id, "PLATFORM_ADMIN", "SUPER_ADMIN");
       await deps.audit.record(trx, {
         occurredAt: deps.clock.now(),
         actorType: "SYSTEM",

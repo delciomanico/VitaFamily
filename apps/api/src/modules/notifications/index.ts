@@ -17,6 +17,7 @@ import { createEnqueueForAlertUseCase, createIsTypeEnabledUseCase, createSkipPen
 import { createGetPreferencesUseCase } from "./application/get-preferences.js";
 import type { Mailer, NotificationsDeps, NotificationsWorkerDeps, PushSender } from "./application/ports.js";
 import { createPutPreferencesUseCase } from "./application/put-preferences.js";
+import { createSendDirectUseCase } from "./application/send-direct.js";
 import { createSendJobUseCase } from "./application/send-job.js";
 import type { AlertNotificationType } from "./domain/preference.js";
 import { registerSendWorker } from "./infrastructure/jobs.js";
@@ -27,6 +28,7 @@ export type { AlertNotificationType, Channel, NotificationPreference, Notificati
 export type { NewPushSubscriptionInput, PushSubscription } from "./domain/push-subscription.js";
 export type { Notification, NotificationStatus } from "./domain/notification.js";
 export type { Mailer, PushSender } from "./application/ports.js";
+export type { DirectContent, DirectOutcome } from "./application/send-direct.js";
 export { SmtpMailer } from "./infrastructure/mailer-smtp.js";
 export { WebPushSender } from "./infrastructure/push-sender.js";
 
@@ -86,11 +88,15 @@ export interface NotificationsWorkerModuleDeps {
   mailer: Mailer;
   pushSender: PushSender;
   boss: PgBoss;
+  /** `APP_BASE_URL`: ligação no e-mail dos avisos (ADR-040). */
+  appBaseUrl: string;
 }
 
 export interface NotificationsWorkerModule {
   /** Regista `notifications.send` (1 min, modules.md §5). */
   registerWorkers: () => Promise<string[]>;
+  /** ADR-040: um aviso ou mensagem da equipa num canal, respeitando as preferências. */
+  sendDirect: ReturnType<typeof createSendDirectUseCase<Kysely<Database>>>;
   // Mesma API pública que a variante "api" (`alerts.scan` corre no processo "worker").
   isTypeEnabled: (trx: Kysely<Database>, userId: string, type: AlertNotificationType) => Promise<boolean>;
   enqueueForAlert: (trx: Kysely<Database>, input: EnqueueForAlertInput) => Promise<void>;
@@ -104,6 +110,7 @@ export function createNotificationsWorkerModule(deps: NotificationsWorkerModuleD
 
   return {
     registerWorkers: async () => [await registerSendWorker(deps.boss, sendJob)],
+    sendDirect: createSendDirectUseCase({ ...notificationsDeps, appBaseUrl: deps.appBaseUrl }),
     isTypeEnabled: createIsTypeEnabledUseCase(notificationsDeps),
     enqueueForAlert: createEnqueueForAlertUseCase(notificationsDeps),
     skipPendingForAlert: createSkipPendingForAlertUseCase(notificationsDeps),

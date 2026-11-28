@@ -86,12 +86,12 @@ describe("integração: migração 0043 (MK1) e restrições de professional_slo
     await legacy.query("INSERT INTO file_deletions (storage_key) VALUES ('legado/apagar-1')");
   }
 
-  /** Conteúdo das tabelas pré-existentes (`to_jsonb`), sem a coluna nova de audit_logs, e contagens. */
+  /** Conteúdo das tabelas pré-existentes (`to_jsonb`), sem as colunas novas (audit_logs em 0043; `users.admin_role` em 0048), e contagens. */
   async function capturaDados(p: Pool) {
     const linhas: Record<string, string[]> = {};
     const contagens: Record<string, number> = {};
     for (const tabela of TABELAS_EXISTENTES) {
-      const r = await p.query<{ row: Record<string, unknown> }>(`SELECT to_jsonb(t) - 'actor_professional_account_id' AS row FROM ${tabela} t`);
+      const r = await p.query<{ row: Record<string, unknown> }>(`SELECT to_jsonb(t) - 'actor_professional_account_id' - 'admin_role' AS row FROM ${tabela} t`);
       linhas[tabela] = r.rows.map((x) => JSON.stringify(x.row)).sort();
       contagens[tabela] = linhas[tabela].length;
     }

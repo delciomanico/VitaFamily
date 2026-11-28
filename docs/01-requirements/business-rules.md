@@ -267,6 +267,41 @@
 | BR-ADM-03 | O Platform Admin **lista** as contas do portal de uma clínica parceira (`CLINIC_ADMIN`, `CLINIC_MANAGER` e, desde M14 R, `CLINIC_DOCTOR`): `id`, `email`, `role`, `status`, `createdAt`, `lastLoginAt`. Não cria nem remove Gestores nem Médicos (BR-CLN-05/39). | DECIDIDO ADR-023 (emenda ADR-020) |
 | BR-ADM-04 | O Platform Admin **suspende** (motivo obrigatório) e **reativa** uma conta do portal da clínica; suspender revoga de imediato as `clinic_sessions` e a conta deixa de autenticar (`ACCOUNT_SUSPENDED`, ≤60 s). Reativar um `CLINIC_ADMIN` quando já existe outro ativo ⇒ `CONFLICT`. Auditado (`ADMIN_CLINIC_ACCOUNT_SUSPEND/REACTIVATE`). | DECIDIDO ADR-023 |
 | BR-ADM-07 | Toda ação `ADMIN_*` é auditada com `actor_type=PLATFORM_ADMIN`, sem dados de saúde nem palavras-passe/tokens em `metadata`. | DECIDIDO ADR-023 |
+| BR-ADM-10 | Há três papéis de administrador: `SUPER_ADMIN` (tudo), `SUPPORT` (contas, conversas de suporte, avisos a destinatários escolhidos) e `MODERATOR` (clínicas, profissionais, especialidades, denúncias, disputas). Matriz em `authorization.md` §7; rota `/admin/*` sem permissão explícita só para `SUPER_ADMIN`; papel e estado lidos em cada pedido. | DECIDIDO ADR-040 |
+| BR-ADM-11 | Só `SUPER_ADMIN` lista, promove, muda o papel e retira administradores, no painel. Administradores anteriores a ADR-040 são `SUPER_ADMIN`; a CLI `create-platform-admin` cria ou recupera um `SUPER_ADMIN`. | DECIDIDO ADR-040 |
+| BR-ADM-12 | Só se promove uma conta existente, `ACTIVE` e **sem pertença a nenhuma família** (a conta de administrador não acede a dados de saúde). | PROPOSTA OP-146 |
+| BR-ADM-13 | Ninguém muda ou retira o próprio papel; fica sempre pelo menos um `SUPER_ADMIN` ativo (também ao suspender). Retirar o acesso revoga as sessões. Suspender, reativar ou repor o acesso de um administrador só por `SUPER_ADMIN`. | DECIDIDO ADR-040 |
+| BR-ADM-14 | Serviços desligáveis (catálogo fechado): `family_signup`, `professional_signup`, `marketplace_search`, `marketplace_booking`, `professional_messaging`, `record_sharing`, `document_upload`, `ai_assistant`, `support_chat`. Desligado ⇒ ações novas respondem `503 SERVICE_DISABLED`; leitura, fecho e revogação continuam. Efeito em ≤ 10 s; auditado. | DECIDIDO ADR-040 (lista: OP-147) |
+| BR-ADM-15 | Nunca se desligam pelo painel: autenticação, registos de saúde, medicação e lembretes, exportação e eliminação de dados. Flags de servidor (`AI_ASSISTANT_ENABLED`, `DIGITAL_PRESCRIPTION_ENABLED`) prevalecem: o painel não liga o que o servidor tem desligado. | DECIDIDO ADR-040 |
+| BR-ADM-16 | O administrador liga/desliga cada fornecedor de IA e define modelo principal e de reserva. Mantém-se BR-AI-01/02: sem chave da Vita, sem relé. Fornecedor desligado: sem consentimento novo nem sessão (`503 SERVICE_DISABLED`); revogar continua possível. | DECIDIDO ADR-040 |
+| BR-ADM-17 | Identificador de modelo: `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$` (entra num URL do fornecedor). Valores por omissão: os da versão anterior da web. | DECIDIDO ADR-040 |
+
+### 14.1 Suporte e avisos (BR-SUP)
+
+| ID | Regra | Estado |
+|---|---|---|
+| BR-SUP-01 | Conversas de suporte e avisos são entre a equipa e contas `User`; profissionais e clínicas fora (OP-144). Nunca dão à equipa acesso a dados de saúde; as duas interfaces avisam para não os escrever. | DECIDIDO ADR-040 |
+| BR-SUP-02 | Qualquer dos lados abre uma conversa (assunto 3–120, primeira mensagem 1–2000, texto simples, sem anexos). Idempotente por `clientMessageId`. | DECIDIDO ADR-040 |
+| BR-SUP-03 | Um utilizador tem no máximo 3 conversas abertas por sua iniciativa (`LIMIT_EXCEEDED`). | PROPOSTA OP-148 |
+| BR-SUP-04 | Só se escreve em conversa aberta (`CONVERSATION_CLOSED`). Utilizador: 30 mensagens/hora. | PROPOSTA OP-148 |
+| BR-SUP-05 | Cada lado tem o seu marcador de leitura; escrever marca como lido para quem escreve. | DECIDIDO ADR-040 |
+| BR-SUP-06 | Mensagem da equipa ⇒ notificação **genérica** (push/e-mail conforme preferências; no máximo uma por conversa e canal em 15 min; não se envia se já foi lida). | DECIDIDO ADR-040 |
+| BR-SUP-07 | Só a equipa fecha e reabre. | PROPOSTA OP-148 |
+| BR-SUP-08 | A app mostra os contadores de conversas e avisos por ler. | DECIDIDO ADR-040 |
+| BR-SUP-10 | Um aviso (título 3–120, texto 1–1000) fica na caixa da app de cada destinatário; push e e-mail são opcionais e respeitam as preferências. Os destinatários fixam-se no envio. | DECIDIDO ADR-040 |
+| BR-SUP-11 | Destinatários: só contas `ACTIVE` que não sejam administradores. | DECIDIDO ADR-040 |
+| BR-SUP-12 | `SELECTED` (≤ 100): `SUPPORT` e `SUPER_ADMIN`. `ALL`, `FAMILY_ADMINS`, `WITHOUT_FAMILY`: só `SUPER_ADMIN`. Idempotente por `clientRequestId`. 20 avisos/hora por administrador. | DECIDIDO ADR-040 |
+| BR-SUP-13 | Retenção: conversas fechadas há 12 meses e avisos com 12 meses são apagados; eliminar a conta apaga as suas conversas e receções. | PROPOSTA OP-149 |
+
+### 14.2 Backups (BR-ADM-3x)
+
+| ID | Regra | Estado |
+|---|---|---|
+| BR-ADM-30 | Só `SUPER_ADMIN` vê o estado e pede backups. O painel não restaura nem descarrega. | DECIDIDO ADR-040 |
+| BR-ADM-31 | Um backup ativo (`REQUESTED`/`RUNNING`) de cada vez. | DECIDIDO ADR-040 |
+| BR-ADM-32 | Horário diário (hora UTC) e retenção de **7 a 30 dias** (N6). Por omissão: ligado, 02:00 UTC, 30 dias. O backup válido mais recente nunca é apagado pela retenção. | DECIDIDO ADR-040 |
+| BR-ADM-33 | Todo o ficheiro é encriptado; sem frase-chave o pedido termina `FAILED` (`NOT_CONFIGURED`), nunca se grava em claro. | DECIDIDO ADR-040 |
+| BR-ADM-34 | Alerta no painel: sem sucesso há mais de 26 h (com horário ligado) ou serviço `backup` sem sinal há mais de 2 min. | DECIDIDO ADR-040 |
 
 ---
 

@@ -209,9 +209,15 @@ describe("MK2: conformidade OpenAPI das operações de discovery e messaging", (
       expect(adminPaths.filter((p) => /rank|marketplace|discovery|order/i.test(p))).toEqual([]);
     });
 
-    it("as únicas rotas de admin que tocam conversas ou mensagens são as 3 de /admin/message-reports", () => {
+    it("as únicas rotas de admin que tocam conversas ou mensagens são as 3 de /admin/message-reports e a do apoio da própria equipa", () => {
       const adminPaths = yaml.split("\n").map((l) => /^ {2}(\/admin\/\S*):/.exec(l)?.[1]).filter((p): p is string => p !== undefined);
-      expect(adminPaths.filter((p) => /conversation|message/i.test(p)).sort()).toEqual(["/admin/message-reports:", "/admin/message-reports/{reportId}:", "/admin/message-reports/{reportId}/decisions:"].map((p) => p.slice(0, -1)));
+      // `/admin/support-threads/…/messages` (ADR-040) são as mensagens entre o utilizador e a EQUIPA, nunca as conversas com profissionais.
+      expect(adminPaths.filter((p) => /conversation|message/i.test(p)).sort()).toEqual([
+        "/admin/message-reports",
+        "/admin/message-reports/{reportId}",
+        "/admin/message-reports/{reportId}/decisions",
+        "/admin/support-threads/{threadId}/messages",
+      ]);
       expect(OPS.filter((o) => o.area === "admin" && o.method === "get").map((o) => o.path).sort()).toEqual(["/admin/message-reports", "/admin/message-reports/{reportId}"]);
     });
   });

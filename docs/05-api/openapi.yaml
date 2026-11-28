@@ -36,6 +36,7 @@ tags:
   - name: Record Sharing
   - name: Professional Portal
   - name: Admin
+  - name: Support
   - name: Operations
 paths:
   /auth/register:
@@ -74,6 +75,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -7209,6 +7215,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
     get:
       tags: [Documents]
       operationId: listDocuments
@@ -7777,6 +7788,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
     delete:
       tags: [AiAssistant]
       operationId: revokeAiConsent
@@ -7868,6 +7884,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -8579,6 +8600,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -9625,6 +9651,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /marketplace/ranking-rules:
     get:
       tags: [Marketplace]
@@ -9644,6 +9675,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -9691,6 +9727,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /marketplace/professionals/compare:
     get:
       tags: [Marketplace]
@@ -9731,6 +9772,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /marketplace/professionals/{professionalId}:
     get:
       tags: [Marketplace]
@@ -9763,6 +9809,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -9865,6 +9916,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -9999,6 +10055,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -10309,6 +10370,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /professional-portal/conversations/{conversationId}/read:
     put:
       tags: [Professional Portal]
@@ -10600,6 +10666,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /marketplace/professionals/{professionalId}/reviews:
     get:
       tags: [Marketplace]
@@ -10634,6 +10705,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -10741,6 +10817,11 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '429':
           description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -12038,6 +12119,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /families/{familyId}/members/{memberId}/record-shares/{shareId}:
     get:
       tags: [Record Sharing]
@@ -12356,6 +12442,1078 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /platform/config:
+    get:
+      tags: [Operations]
+      operationId: getPlatformConfig
+      summary: "Configuração pública da plataforma."
+      description: "Autorização: nenhuma (público, sem dados de utilizadores). ADR-040: serviços ligados/desligados e fornecedores/modelos de IA. Cache-Control: public, max-age=30."
+      security: []
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformConfig" }
+  /admin/me:
+    get:
+      tags: [Admin]
+      operationId: adminGetMe
+      summary: "Papel e permissões do administrador em sessão."
+      description: "Autorização: PLATFORM_ADMIN (qualquer papel). BR-ADM-10."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminMe" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/admins:
+    get:
+      tags: [Admin]
+      operationId: adminListAdmins
+      summary: "Listar administradores."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-11."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdminAccount" } }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Admin]
+      operationId: adminCreateAdmin
+      summary: "Promover uma conta existente a administrador."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-11/12: conta registada, ACTIVE, sem família e ainda não administradora (senão 409 CONFLICT); conta inexistente 404. Auditado (ADMIN_ADMIN_CREATE)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminAccountCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccount" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/admins/{userId}:
+    put:
+      tags: [Admin]
+      operationId: adminUpdateAdminRole
+      summary: "Mudar o papel de um administrador."
+      description: "Autorização: SUPER_ADMIN, nunca o próprio (403). BR-ADM-13: fica sempre um SUPER_ADMIN ativo (409). Auditado (ADMIN_ADMIN_ROLE_CHANGE)."
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminRoleUpdate" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccount" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveAdmin
+      summary: "Retirar o acesso de administrador."
+      description: "Autorização: SUPER_ADMIN, nunca o próprio (403). BR-ADM-13. A conta mantém-se como utilizador normal; sessões revogadas. Auditado (ADMIN_ADMIN_REMOVE)."
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/settings/services:
+    get:
+      tags: [Admin]
+      operationId: adminListServices
+      summary: "Estado dos serviços."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-14."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdminServiceState" } }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/settings/services/{serviceKey}:
+    put:
+      tags: [Admin]
+      operationId: adminSetService
+      summary: "Ligar ou desligar um serviço."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-14/15: efeito em ≤ 10 s; mensagem opcional mostrada ao utilizador. Auditado (ADMIN_SERVICE_TOGGLE)."
+      parameters:
+        - { name: serviceKey, in: path, required: true, schema: { $ref: "#/components/schemas/ServiceKey" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceUpdate" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminServiceState" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/settings/ai:
+    get:
+      tags: [Admin]
+      operationId: adminGetAiSettings
+      summary: "Fornecedores e modelos de IA."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-16."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAiSettings" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    put:
+      tags: [Admin]
+      operationId: adminPutAiSettings
+      summary: "Escolher fornecedores e modelos de IA."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-16/17: os três fornecedores, cada um uma vez. Auditado (ADMIN_AI_SETTINGS_UPDATE)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiSettingsUpdate" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAiSettings" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/backups:
+    get:
+      tags: [Admin]
+      operationId: adminGetBackups
+      summary: "Estado, horário e histórico dos backups."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-30..34. Nunca devolve conteúdo nem caminhos do servidor."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupOverview" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/backups/runs:
+    post:
+      tags: [Admin]
+      operationId: adminRequestBackup
+      summary: "Pedir um backup agora."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-31: um pedido ativo de cada vez (409). Executado pelo serviço backup. Auditado (ADMIN_BACKUP_REQUEST)."
+      responses:
+        '202':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupRun" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/backups/schedule:
+    put:
+      tags: [Admin]
+      operationId: adminPutBackupSchedule
+      summary: "Definir horário e retenção."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-32: retenção 7–30 dias. Auditado (ADMIN_BACKUP_SCHEDULE_UPDATE)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupSchedule" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupSchedule" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads:
+    get:
+      tags: [Admin]
+      operationId: adminListSupportThreads
+      summary: "Conversas de suporte."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. BR-SUP-05: ordenadas pela última mensagem."
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, CLOSED] } }
+        - { name: unread, in: query, schema: { type: boolean } }
+        - { name: userId, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AdminSupportThread" } }, nextCursor: { type: string, nullable: true } } }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Admin]
+      operationId: adminCreateSupportThread
+      summary: "Abrir uma conversa com um utilizador."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. BR-SUP-02. Idempotente por clientMessageId. Auditado (ADMIN_SUPPORT_THREAD_CREATE)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminSupportThreadCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads/{threadId}:
+    get:
+      tags: [Admin]
+      operationId: adminGetSupportThread
+      summary: "Detalhe de uma conversa de suporte."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. Só metadados (sem mensagens)."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads/{threadId}/messages:
+    get:
+      tags: [Admin]
+      operationId: adminListSupportMessages
+      summary: "Mensagens da conversa."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. Por ordem crescente; before=seq pagina para trás. A leitura do conteúdo é auditada (ADMIN_SUPPORT_THREAD_VIEW, primeira página)."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportMessagePage" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Admin]
+      operationId: adminSendSupportMessage
+      summary: "Responder a um utilizador."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. BR-SUP-04/06: conversa aberta (409 CONVERSATION_CLOSED); avisa o utilizador com texto genérico. Auditado (ADMIN_SUPPORT_MESSAGE_SEND)."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportMessageCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportMessage" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads/{threadId}/read:
+    post:
+      tags: [Admin]
+      operationId: adminMarkSupportRead
+      summary: "Marcar como lida (equipa)."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportRead" }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads/{threadId}/close:
+    post:
+      tags: [Admin]
+      operationId: adminCloseSupportThread
+      summary: "Fechar a conversa."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. BR-SUP-07. Idempotente. Auditado (ADMIN_SUPPORT_THREAD_CLOSE)."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/support-threads/{threadId}/reopen:
+    post:
+      tags: [Admin]
+      operationId: adminReopenSupportThread
+      summary: "Reabrir a conversa."
+      description: "Autorização: SUPER_ADMIN ou SUPPORT. BR-SUP-07. Idempotente. Auditado (ADMIN_SUPPORT_THREAD_REOPEN)."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin/announcements:
+    get:
+      tags: [Admin]
+      operationId: adminListAnnouncements
+      summary: "Avisos enviados e entrega."
+      description: "Autorização: SUPER_ADMIN (todos) ou SUPPORT (só os que enviou a destinatários escolhidos)."
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AdminAnnouncement" } }, nextCursor: { type: string, nullable: true } } }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Admin]
+      operationId: adminCreateAnnouncement
+      summary: "Enviar um aviso."
+      description: "Autorização: SELECTED para SUPER_ADMIN ou SUPPORT; ALL, FAMILY_ADMINS e WITHOUT_FAMILY só SUPER_ADMIN (BR-SUP-12). Idempotente por clientRequestId. Sem destinatários: 422. Auditado (ADMIN_ANNOUNCEMENT_SEND)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnnouncementCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAnnouncement" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/inbox:
+    get:
+      tags: [Support]
+      operationId: getMyInbox
+      summary: "Contadores por ler."
+      description: "Autorização: AUTH (o próprio). BR-SUP-08."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserInbox" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/announcements:
+    get:
+      tags: [Support]
+      operationId: listMyAnnouncements
+      summary: "Avisos recebidos."
+      description: "Autorização: AUTH (o próprio). Mais recentes primeiro."
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/UserAnnouncement" } }, nextCursor: { type: string, nullable: true } } }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/announcements/{announcementId}/read:
+    post:
+      tags: [Support]
+      operationId: markMyAnnouncementRead
+      summary: "Marcar aviso como lido."
+      description: "Autorização: AUTH; aviso de outro utilizador 404. Idempotente."
+      parameters:
+        - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/support-threads:
+    get:
+      tags: [Support]
+      operationId: listMySupportThreads
+      summary: "As minhas conversas de suporte."
+      description: "Autorização: AUTH (o próprio)."
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/SupportThread" } }, nextCursor: { type: string, nullable: true } } }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Support]
+      operationId: createMySupportThread
+      summary: "Pedir ajuda à equipa."
+      description: "Autorização: AUTH. BR-SUP-02/03: até 3 conversas abertas por iniciativa do utilizador (409 LIMIT_EXCEEDED); idempotente por clientMessageId. Serviço support_chat desligado: 503."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportThreadCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/support-threads/{threadId}:
+    get:
+      tags: [Support]
+      operationId: getMySupportThread
+      summary: "Detalhe da minha conversa."
+      description: "Autorização: AUTH; conversa de outro utilizador 404."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportThread" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/support-threads/{threadId}/messages:
+    get:
+      tags: [Support]
+      operationId: listMySupportMessages
+      summary: "Mensagens da minha conversa."
+      description: "Autorização: AUTH; conversa de outro utilizador 404."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportMessagePage" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    post:
+      tags: [Support]
+      operationId: sendMySupportMessage
+      summary: "Responder à equipa."
+      description: "Autorização: AUTH. BR-SUP-04: conversa aberta (409 CONVERSATION_CLOSED); limite 30/hora. Serviço support_chat desligado: 503."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportMessageCreate" }
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportMessage" }
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "CONFLICT | CONVERSATION_CLOSED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_DISABLED | SERVICE_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /users/me/support-threads/{threadId}/read:
+    post:
+      tags: [Support]
+      operationId: markMySupportRead
+      summary: "Marcar como lida."
+      description: "Autorização: AUTH; conversa de outro utilizador 404."
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportRead" }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '400':
+          description: "MALFORMED_REQUEST"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 components:
   securitySchemes:
     bearerAuth:
@@ -12374,6 +13532,253 @@ components:
       bearerFormat: JWT
       description: "ADR-037, ADR-020. Token de ProfessionalAccount (claims professionalAccountId/professionalId/sid), só para /professional-portal/*. O estado de validação do profissional restringe as escritas (authorization.md §10.2). Nunca aceite nas restantes rotas, mesmo que a assinatura seja válida (claims distintas); tokens de User e de ClinicAccount nunca são aceites em /professional-portal/*."
   schemas:
+    AdminRole:
+      type: string
+      enum: [SUPER_ADMIN, SUPPORT, MODERATOR]
+    AdminPermission:
+      type: string
+      enum: [users, support, broadcast, clinics, professionals, moderation, admins, settings, backups]
+    AdminMe:
+      type: object
+      required: [role, permissions]
+      additionalProperties: false
+      properties:
+        role: { $ref: "#/components/schemas/AdminRole" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" } }
+    AdminAccount:
+      type: object
+      required: [userId, email, name, role, status, createdAt]
+      additionalProperties: false
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/AdminRole" }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminAccountCreate:
+      type: object
+      required: [email, role]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        role: { $ref: "#/components/schemas/AdminRole" }
+    AdminRoleUpdate:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role: { $ref: "#/components/schemas/AdminRole" }
+    ServiceKey:
+      type: string
+      enum: [family_signup, professional_signup, marketplace_search, marketplace_booking, professional_messaging, record_sharing, document_upload, ai_assistant, support_chat]
+    ServiceState:
+      type: object
+      required: [key, enabled, message]
+      additionalProperties: false
+      properties:
+        key: { $ref: "#/components/schemas/ServiceKey" }
+        enabled: { type: boolean }
+        message: { type: string, nullable: true }
+    AdminServiceState:
+      type: object
+      required: [key, enabled, message, serverBlocked, updatedAt]
+      additionalProperties: false
+      properties:
+        key: { $ref: "#/components/schemas/ServiceKey" }
+        enabled: { type: boolean }
+        message: { type: string, nullable: true }
+        serverBlocked: { type: boolean }
+        updatedAt: { type: string, format: date-time, nullable: true }
+    ServiceUpdate:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      properties:
+        enabled: { type: boolean }
+        message: { type: string, maxLength: 200, nullable: true }
+    AiProviderConfig:
+      type: object
+      required: [provider, enabled, model, fallbackModel]
+      additionalProperties: false
+      properties:
+        provider: { type: string, enum: [GEMINI, CLAUDE, OPENAI] }
+        enabled: { type: boolean }
+        model: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' }
+        fallbackModel: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$', nullable: true }
+    AdminAiSettings:
+      type: object
+      required: [serverEnabled, providers]
+      additionalProperties: false
+      properties:
+        serverEnabled: { type: boolean }
+        providers: { type: array, items: { $ref: "#/components/schemas/AiProviderConfig" } }
+    AiSettingsUpdate:
+      type: object
+      required: [providers]
+      additionalProperties: false
+      properties:
+        providers: { type: array, minItems: 3, maxItems: 3, items: { $ref: "#/components/schemas/AiProviderConfig" } }
+    PlatformConfig:
+      type: object
+      required: [services, ai]
+      additionalProperties: false
+      properties:
+        services: { type: array, items: { $ref: "#/components/schemas/ServiceState" } }
+        ai: { type: object, required: [available, providers], properties: { available: { type: boolean }, providers: { type: array, items: { $ref: "#/components/schemas/AiProviderConfig" } } } }
+    BackupSchedule:
+      type: object
+      required: [enabled, hourUtc, retentionDays]
+      additionalProperties: false
+      properties:
+        enabled: { type: boolean }
+        hourUtc: { type: integer, minimum: 0, maximum: 23 }
+        retentionDays: { type: integer, minimum: 7, maximum: 30 }
+    BackupRun:
+      type: object
+      required: [id, trigger, status, requestedAt, startedAt, finishedAt, fileName, sizeBytes, sha256, errorCode, fileRemovedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        trigger: { type: string, enum: [SCHEDULED, MANUAL] }
+        status: { type: string, enum: [REQUESTED, RUNNING, SUCCEEDED, FAILED] }
+        requestedAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time, nullable: true }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        fileName: { type: string, nullable: true }
+        sizeBytes: { type: integer, format: int64, nullable: true }
+        sha256: { type: string, nullable: true }
+        errorCode: { type: string, nullable: true }
+        fileRemovedAt: { type: string, format: date-time, nullable: true }
+    BackupOverview:
+      type: object
+      required: [schedule, agent, lastSuccessAt, overdue, runs]
+      additionalProperties: false
+      properties:
+        schedule: { $ref: "#/components/schemas/BackupSchedule" }
+        agent: { type: object, required: [online, configured], properties: { online: { type: boolean }, configured: { type: boolean }, lastSeenAt: { type: string, format: date-time, nullable: true } } }
+        lastSuccessAt: { type: string, format: date-time, nullable: true }
+        overdue: { type: boolean }
+        runs: { type: array, items: { $ref: "#/components/schemas/BackupRun" } }
+    SupportThread:
+      type: object
+      required: [id, subject, status, openedBy, unreadCount, lastMessageAt, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        subject: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        openedBy: { type: string, enum: [USER, ADMIN] }
+        unreadCount: { type: integer }
+        lastMessageAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    AdminSupportThread:
+      type: object
+      required: [id, subject, status, openedBy, unreadCount, lastMessageAt, createdAt, user]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        subject: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        openedBy: { type: string, enum: [USER, ADMIN] }
+        unreadCount: { type: integer }
+        lastMessageAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        user: { type: object, required: [id, email, name], properties: { id: { type: string, format: uuid }, email: { type: string }, name: { type: string } } }
+    SupportThreadCreate:
+      type: object
+      required: [subject, body, clientMessageId]
+      additionalProperties: false
+      properties:
+        subject: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        clientMessageId: { type: string, format: uuid }
+    AdminSupportThreadCreate:
+      type: object
+      required: [userId, subject, body, clientMessageId]
+      additionalProperties: false
+      properties:
+        userId: { type: string, format: uuid }
+        subject: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        clientMessageId: { type: string, format: uuid }
+    SupportMessage:
+      type: object
+      required: [id, seq, side, body, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        seq: { type: integer }
+        side: { type: string, enum: [USER, ADMIN] }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    SupportMessageCreate:
+      type: object
+      required: [body, clientMessageId]
+      additionalProperties: false
+      properties:
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        clientMessageId: { type: string, format: uuid }
+    SupportMessagePage:
+      type: object
+      required: [items, hasMore]
+      additionalProperties: false
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupportMessage" } }
+        hasMore: { type: boolean }
+    SupportRead:
+      type: object
+      required: [seq]
+      additionalProperties: false
+      properties:
+        seq: { type: integer, minimum: 1 }
+    UserInbox:
+      type: object
+      required: [unreadSupport, unreadAnnouncements]
+      additionalProperties: false
+      properties:
+        unreadSupport: { type: integer }
+        unreadAnnouncements: { type: integer }
+    UserAnnouncement:
+      type: object
+      required: [id, title, body, createdAt, readAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+    AnnouncementCreate:
+      type: object
+      required: [title, body, audience, push, email, clientRequestId]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 3, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 1000 }
+        audience: { type: string, enum: [ALL, FAMILY_ADMINS, WITHOUT_FAMILY, SELECTED] }
+        userIds: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+        push: { type: boolean }
+        email: { type: boolean }
+        clientRequestId: { type: string, format: uuid }
+    AdminAnnouncement:
+      type: object
+      required: [id, title, body, audience, push, email, createdAt, recipientCount, readCount, pushSent, pushFailed, emailSent, emailFailed]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        audience: { type: string, enum: [ALL, FAMILY_ADMINS, WITHOUT_FAMILY, SELECTED] }
+        push: { type: boolean }
+        email: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        recipientCount: { type: integer }
+        readCount: { type: integer }
+        pushSent: { type: integer }
+        pushFailed: { type: integer }
+        emailSent: { type: integer }
+        emailFailed: { type: integer }
     Message:
       type: object
       required: [message]
