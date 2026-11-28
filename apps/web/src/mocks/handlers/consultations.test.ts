@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pinClockToAfternoon } from '@/test/clock'
 import { professionalSessionStore } from '@/lib/storage'
 import { db, resetDb } from '../db'
-import { consultationsDb, resetConsultationsDb } from '../consultationsDb'
+import { ACTIVE_STATUSES, consultationsDb, resetConsultationsDb } from '../consultationsDb'
 import { resetMarketplaceDb } from '../marketplaceDb'
 import { professionalDb, resetProfessionalDb } from '../professionalDb'
 import * as admin from './adminConsultations'
@@ -32,7 +32,10 @@ const signIn = (id: string) => professionalSessionStore.setAccountId(id)
 
 async function firstSlot(professionalId: string, offerId: string, skip = 0) {
   const slots = await cs.listBookableSlots(professionalId, offerId, new Date(Date.now() + 3 * DAY).toISOString(), new Date(Date.now() + 20 * DAY).toISOString())
-  const slot = slots[skip]
+  // Os dados de demonstração são relativos a hoje: em certos dias da semana o 1.º horário coincidia com uma marcação que o membro já tinha.
+  const busy = consultationsDb.bookings.filter((b) => b.memberId === ME && ACTIVE_STATUSES.includes(b.status))
+  const free = slots.filter((s) => !busy.some((b) => Date.parse(b.startsAt) < Date.parse(s.endsAt) && Date.parse(s.startsAt) < Date.parse(b.endsAt)))
+  const slot = free[skip]
   if (!slot) throw new Error('sem horários de teste')
   return slot
 }
