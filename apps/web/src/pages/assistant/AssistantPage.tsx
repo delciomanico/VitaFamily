@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/contexts/AuthContext'
-import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useAiEnabled, useDisabledAiProviders } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
 import { googleClientId, revokeGoogleToken } from '@/lib/ai/google'
 import { keyStore } from '@/lib/ai/keyStore'
@@ -41,7 +41,11 @@ export function AssistantPage() {
   const active = new Set((consents.state.status === 'success' ? consents.state.data : []).filter((c) => c.revokedAt === null).map((c) => c.provider))
   const connectedCount = active.size
 
-  const offered = PROVIDERS.filter((p) => p.connect !== 'google' || !hasApiBackend() || Boolean(googleClientId()))
+  const disabledProviders = useDisabledAiProviders()
+  // Um fornecedor desligado só continua na lista para quem já o ligou: tem de poder retirar o consentimento.
+  const offered = PROVIDERS.filter(
+    (p) => (p.connect !== 'google' || !hasApiBackend() || Boolean(googleClientId())) && (!disabledProviders.has(p.id) || active.has(p.id)),
+  )
 
   const disconnect = useCallback(async () => {
     if (!disconnecting || !member) return
@@ -103,7 +107,9 @@ export function AssistantPage() {
                   <li key={p.id} className="flex min-h-16 items-center gap-3 border-b border-border py-2">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-medium">{p.label}</span>
-                      <span className="text-sm text-muted">{p.connect === 'google' ? 'Entrar com a conta Google' : 'Com a sua chave de API'}</span>
+                      <span className="text-sm text-muted">
+                        {disabledProviders.has(p.id) ? 'Temporariamente indisponível' : p.connect === 'google' ? 'Entrar com a conta Google' : 'Com a sua chave de API'}
+                      </span>
                     </span>
                     {active.has(p.id) ? (
                       <>

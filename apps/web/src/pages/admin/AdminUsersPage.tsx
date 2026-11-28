@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Info, Lock, Search, Unlock, Users } from 'lucide-react'
+import { useAdminAccess } from '@/components/layout/AdminAccess'
+import { NewThreadModal } from '@/components/support/NewThreadModal'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -12,7 +15,9 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
 import { formatCount, formatShortDate, formatWhen } from '@/lib/format'
+import { paths } from '@/routes/paths'
 import { adminService } from '@/services/admin.service'
+import { adminPlatformService } from '@/services/adminPlatform.service'
 import { ADMIN_SEARCH_MIN, type AdminUser, type AdminUserDetail } from '@/types/admin'
 
 const statusTone: Record<AdminUser['status'], { label: string; tone: 'success' | 'warning' | 'danger' }> = {
@@ -80,7 +85,7 @@ function SuspendForm({ user, onClose, onSuspended }: SuspendFormProps) {
 }
 
 /** `GET /admin/users/{id}` + `POST …/reset-access`: detalhe operacional, sem dados de saúde (R10). */
-function UserDetailModal({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+function UserDetailModal({ user, onClose, onMessage }: { user: AdminUser; onClose: () => void; onMessage?: () => void }) {
   const { user: actor } = useAuth()
   const toast = useToast()
   const { state, reload } = useAsync(() => adminService.getUser(user.id), [user.id])
@@ -134,6 +139,11 @@ function UserDetailModal({ user, onClose }: { user: AdminUser; onClose: () => vo
             <Button variant="secondary" onClick={onClose}>
               Fechar
             </Button>
+            {onMessage && (
+              <Button variant="soft" onClick={onMessage}>
+                Enviar mensagem
+              </Button>
+            )}
             <Button disabled={user.id === actor?.id} onClick={() => setConfirming(true)}>
               Repor acesso
             </Button>
@@ -169,6 +179,9 @@ function UserDetailModal({ user, onClose }: { user: AdminUser; onClose: () => vo
 export function AdminUsersPage() {
   const { user: actor } = useAuth()
   const toast = useToast()
+  const navigate = useNavigate()
+  const { can } = useAdminAccess()
+  const [writingTo, setWritingTo] = useState<AdminUser | null>(null)
   const [term, setTerm] = useState('')
   const trimmed = term.trim()
   // Só pesquisa com 2+ caracteres (a API recusa 1); vazio mostra tudo.
@@ -292,7 +305,31 @@ export function AdminUsersPage() {
         </section>
       )}
 
-      {detail && <UserDetailModal user={detail} onClose={() => setDetail(null)} />}
+      {detail && (
+        <UserDetailModal
+          user={detail}
+          onClose={() => setDetail(null)}
+          // Só contas ativas que não sejam a própria recebem mensagens; o servidor recusa administradores.
+          {...(can('support') && detail.status === 'ACTIVE' && detail.id !== actor?.id
+            ? {
+                onMessage: () => {
+                  setWritingTo(detail)
+                  setDetail(null)
+                },
+              }
+            : {})}
+        />
+      )}
+
+      {writingTo && (
+        <NewThreadModal
+          title="Enviar mensagem"
+          description={`Para ${writingTo.email}. A pessoa recebe um aviso e pode responder. Não escreva dados de saúde.`}
+          onClose={() => setWritingTo(null)}
+          create={(input) => adminPlatformService.createThread({ ...input, userId: writingTo.id })}
+          onCreated={(threadId) => navigate(paths.adminSupportThread(threadId))}
+        />
+      )}
 
       {suspending && (
         <SuspendForm

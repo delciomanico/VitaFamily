@@ -40,10 +40,45 @@ export const PROVIDERS: ProviderInfo[] = [
 
 export const providerLabel = (id: AiProviderId): string => PROVIDERS.find((p) => p.id === id)?.label ?? id
 
-/** Modelos por omissão (configuráveis aqui; confirmar disponibilidade na conta do utilizador, OP-133). */
-const MODELS = { CLAUDE: 'claude-haiku-5-5', OPENAI: 'gpt-4o-mini', GEMINI: 'gemini-flash-latest' } as const
-/** Se o modelo principal do Gemini continuar sobrecarregado (503), tenta-se o modelo leve. */
-const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'
+interface ModelChoice {
+  model: string
+  fallbackModel: string | null
+}
+
+/**
+ * Modelos por omissão; o administrador escolhe outros (ADR-040, `GET /platform/config` → `applyModelConfig`). Confirmar a disponibilidade na
+ * conta do utilizador (OP-133). Se o principal continuar sobrecarregado, tenta-se o de reserva.
+ */
+const DEFAULT_MODELS: Record<AiProviderId, ModelChoice> = {
+  CLAUDE: { model: 'claude-haiku-5-5', fallbackModel: null },
+  OPENAI: { model: 'gpt-4o-mini', fallbackModel: null },
+  GEMINI: { model: 'gemini-flash-latest', fallbackModel: 'gemini-flash-lite-latest' },
+}
+/** O nome entra no URL do Gemini: nada fora deste padrão é usado, venha de onde vier. */
+const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
+let models: Record<AiProviderId, ModelChoice> = { ...DEFAULT_MODELS }
+
+export function applyModelConfig(configs: ReadonlyArray<{ provider: AiProviderId; model: string; fallbackModel: string | null }>): void {
+  const next = { ...DEFAULT_MODELS }
+  for (const config of configs) {
+    if (!MODEL_PATTERN.test(config.model)) continue
+    const fallback = config.fallbackModel !== null && MODEL_PATTERN.test(config.fallbackModel) ? config.fallbackModel : null
+    next[config.provider] = { model: config.model, fallbackModel: fallback }
+  }
+  models = next
+}
+
+/** Chama com o modelo principal e, se o fornecedor estiver sobrecarregado, com o de reserva. */
+async function withFallback<T>(id: AiProviderId, call: (model: string) => Promise<T>): Promise<T> {
+  const { model, fallbackModel } = models[id]
+  try {
+    return await call(model)
+  } catch (error) {
+    if (fallbackModel && error instanceof ProviderError && (error.status === 503 || error.status === 529)) return call(fallbackModel)
+    throw error
+  }
+}
+
 const MAX_TOKENS = 1400
 /** Nos modelos Gemini atuais o «raciocínio» conta para o limite de saída: com 1400 a resposta podia vir cortada ou vazia. */
 const GEMINI_MAX_TOKENS = 8192
@@ -92,20 +127,24 @@ const secret = (credential: ProviderCredential): string => (credential.kind === 
 
 const adapters: Record<AiProviderId, Adapter> = {
   CLAUDE: async (credential, { system, user }, signal) => {
-    const data = (await post(
-      'https://api.anthropic.com/v1/messages',
-      { 'x-api-key': secret(credential), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      { model: MODELS.CLAUDE, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] },
-      signal,
+    const data = (await withFallback('CLAUDE', (model) =>
+      post(
+        'https://api.anthropic.com/v1/messages',
+        { 'x-api-key': secret(credential), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        { model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] },
+        signal,
+      ),
     )) as { content?: Array<{ text?: unknown }> }
     return text(data.content?.[0]?.text)
   },
   OPENAI: async (credential, { system, user }, signal) => {
-    const data = (await post(
-      'https://api.openai.com/v1/chat/completions',
-      { Authorization: `Bearer ${secret(credential)}` },
-      { model: MODELS.OPENAI, max_tokens: MAX_TOKENS, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] },
-      signal,
+    const data = (await withFallback('OPENAI', (model) =>
+      post(
+        'https://api.openai.com/v1/chat/completions',
+        { Authorization: `Bearer ${secret(credential)}` },
+        { model, max_tokens: MAX_TOKENS, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] },
+        signal,
+      ),
     )) as { choices?: Array<{ message?: { content?: unknown } }> }
     return text(data.choices?.[0]?.message?.content)
   },
@@ -117,10 +156,7 @@ const adapters: Record<AiProviderId, Adapter> = {
         { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: GEMINI_MAX_TOKENS } },
         signal,
       )
-    const data = (await generate(MODELS.GEMINI).catch((error: unknown) => {
-      if (error instanceof ProviderError && error.status === 503) return generate(GEMINI_FALLBACK_MODEL)
-      throw error
-    })) as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
+    const data = (await withFallback('GEMINI', generate)) as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
     return text(data.candidates?.[0]?.content?.parts?.[0]?.text)
   },
 }

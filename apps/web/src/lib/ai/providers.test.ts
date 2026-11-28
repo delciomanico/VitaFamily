@@ -38,6 +38,24 @@ describe('adaptadores dos fornecedores (chamada direta do dispositivo, BR-AI-01)
     expect(init.referrerPolicy).toBe('no-referrer')
   })
 
+  it('usa o modelo escolhido pelo administrador e o de reserva se estiver sobrecarregado (ADR-040)', async () => {
+    const { applyModelConfig } = await import('./providers')
+    applyModelConfig([{ provider: 'CLAUDE', model: 'claude-sonnet-5-5', fallbackModel: 'claude-haiku-5-5' }])
+    reply({}, 529)
+    reply({ content: [{ text: 'ok' }] })
+    expect(await callProvider('CLAUDE', { kind: 'apiKey', key: 'sk-ant-1234' }, REQUEST)).toBe('ok')
+    const used = fetchMock.mock.calls.map((call) => (JSON.parse((call as [string, RequestInit])[1].body as string) as { model: string }).model)
+    expect(used).toEqual(['claude-sonnet-5-5', 'claude-haiku-5-5'])
+  })
+
+  it('ignora um nome de modelo que escaparia do URL', async () => {
+    const { applyModelConfig } = await import('./providers')
+    applyModelConfig([{ provider: 'GEMINI', model: '../files?x=', fallbackModel: null }])
+    reply({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] })
+    await callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST)
+    expect(sent().url).toContain('/models/gemini-flash-latest:generateContent')
+  })
+
   it('OpenAI: Bearer e resposta em JSON', async () => {
     reply({ choices: [{ message: { content: '{"a":2}' } }] })
     expect(await callProvider('OPENAI', { kind: 'apiKey', key: 'sk-abc' }, REQUEST)).toBe('{"a":2}')

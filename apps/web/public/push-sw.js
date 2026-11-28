@@ -15,14 +15,17 @@
   function parsePushPayload(text) {
     var title = DEFAULT_TITLE
     var body = DEFAULT_BODY
+    var url = ALERTS_URL
     try {
       var data = JSON.parse(text)
       if (data && typeof data.title === 'string' && data.title.trim()) title = data.title
       if (data && typeof data.body === 'string' && data.body.trim()) body = data.body
+      // Só caminhos da própria app (nunca outro endereço, nem «//host»).
+      if (data && typeof data.url === 'string' && /^\/app(\/[A-Za-z0-9_-]+)*$/.test(data.url)) url = data.url
     } catch (e) {
       /* sem corpo ou não-JSON: mensagem genérica (o browser exige sempre uma notificação visível) */
     }
-    return { title: title, body: body }
+    return { title: title, body: body, url: url }
   }
 
   function buildNotification(text) {
@@ -33,10 +36,10 @@
         body: payload.body,
         icon: '/pwa-192x192.png',
         badge: '/pwa-64x64.png',
-        // Mesma etiqueta: vários avisos seguidos não enchem a barra; renotify volta a avisar.
-        tag: 'vita-alerts',
+        // Mesma etiqueta: vários avisos seguidos não enchem a barra; renotify volta a avisar. Mensagens da equipa à parte dos alertas.
+        tag: payload.url === ALERTS_URL ? 'vita-alerts' : 'vita-team',
         renotify: true,
-        data: { url: ALERTS_URL },
+        data: { url: payload.url },
       },
     }
   }

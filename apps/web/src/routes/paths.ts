@@ -161,4 +161,14 @@ export const paths = {
   adminPaymentDispute: (proofId: string) => `/admin/payment-disputes/${proofId}`,
   adminReviewReports: '/admin/review-reports',
   adminReviewReport: (id: string) => `/admin/review-reports/${id}`,
+  adminSupport: '/admin/support',
+  adminSupportThread: (id: string) => `/admin/support/${id}`,
+  adminAnnouncements: '/admin/announcements',
+  adminAdmins: '/admin/admins',
+  adminServices: '/admin/services',
+  adminAi: '/admin/ai',
+  adminBackups: '/admin/backups',
+  /** «Ajuda e mensagens» (ADR-040): também é o destino das notificações push da equipa. Não exige família. */
+  support: '/app/support',
+  supportThread: (id: string) => `/app/support/${id}`,
 } as const

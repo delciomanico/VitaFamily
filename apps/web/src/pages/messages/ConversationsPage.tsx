@@ -1,3 +1,4 @@
+import { ServiceNotice } from '@/components/support/ServiceNotice'
 import { useState } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { Page } from '@/components/layout/Page'
@@ -77,6 +78,7 @@ export function ConversationsPage() {
 
   return (
     <Page title="Conversas" backTo={paths.home}>
+      <ServiceNotice service="professional_messaging" />
       {list.state.status === 'loading' && <LoadingState rows={3} />}
       {list.state.status === 'error' && <ErrorState onRetry={list.reload} />}
 

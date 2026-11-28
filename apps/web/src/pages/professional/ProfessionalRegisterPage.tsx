@@ -1,3 +1,4 @@
+import { ServiceNotice } from '@/components/support/ServiceNotice'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -71,6 +72,7 @@ export function ProfessionalRegisterPage() {
       description="Crie a conta para apresentar os seus serviços na Vita Family."
       backTo={paths.professionalLogin}
     >
+      <ServiceNotice service="professional_signup" />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col">
         <div className="flex flex-col gap-4">
           <Input

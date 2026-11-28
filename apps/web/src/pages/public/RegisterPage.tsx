@@ -1,3 +1,4 @@
+import { ServiceNotice } from '@/components/support/ServiceNotice'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -53,6 +54,7 @@ export function RegisterPage() {
 
   return (
     <AuthScreen title="Criar conta" description="Comece a organizar a saúde da sua família." backTo={paths.login}>
+      <ServiceNotice service="family_signup" />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col">
         <div className="flex flex-col gap-4">
           <Input

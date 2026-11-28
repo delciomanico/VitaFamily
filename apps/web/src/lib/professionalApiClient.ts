@@ -48,7 +48,8 @@ export function nullsToUndefined<T>(value: unknown): T {
 function problemError(data: unknown, res: Response): AppError {
   const problem = data as Problem | undefined
   const retryAfter = Number(res.headers.get('Retry-After'))
-  return new AppError(toErrorCode(problem?.code ?? 'UNKNOWN'), Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined)
+  const code = toErrorCode(problem?.code ?? 'UNKNOWN')
+  return new AppError(code, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined, code === 'SERVICE_DISABLED' ? problem?.detail : undefined)
 }
 
 /** Chama `/api/v1/professional-portal/...` com o token do profissional (nunca o de `User` nem o da clínica). */

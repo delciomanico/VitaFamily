@@ -8,6 +8,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL as string | undefined
 /** `application/problem+json` (docs/05-api/errors.md). */
 export interface Problem {
   code: string
+  detail?: string
   errors?: Array<{ field: string; message: string }>
 }
 
@@ -51,6 +52,7 @@ export function toErrorCode(code: string): ErrorCode {
     'INVALID_STATE_TRANSITION',
     'DOCUMENT_LIMIT_EXCEEDED',
     'SERVICE_UNAVAILABLE',
+    'SERVICE_DISABLED',
     'PROFESSIONAL_LOCKED',
     'DOCUMENT_NOT_AVAILABLE',
     'CONVERSATION_CLOSED',
@@ -128,7 +130,8 @@ export async function apiFetch<T>(
   if (!res.ok) {
     const problem = data as Problem
     const retryAfter = Number(res.headers.get('Retry-After'))
-    throw new AppError(toErrorCode(problem?.code ?? 'UNKNOWN'), Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined)
+    const code = toErrorCode(problem?.code ?? 'UNKNOWN')
+    throw new AppError(code, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined, code === 'SERVICE_DISABLED' ? problem?.detail : undefined)
   }
 
   return data as T

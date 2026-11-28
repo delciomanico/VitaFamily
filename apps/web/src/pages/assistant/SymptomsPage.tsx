@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Switch } from '@/components/ui/Switch'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/contexts/AuthContext'
-import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useAiEnabled, useDisabledAiProviders } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
 import { runAssistant } from '@/lib/ai/assistant'
 import { PROVIDERS } from '@/lib/ai/providers'
@@ -38,7 +38,10 @@ export function SymptomsPage() {
   const list = members.state.status === 'success' ? members.state.data : []
   const member = list.find((m) => m.id === params.get('membro')) ?? list[0]
   const consents = useAsync(() => (member ? aiService.listConsents(familyId, member.id) : Promise.resolve([])), [familyId, member?.id])
-  const connected = (consents.state.status === 'success' ? consents.state.data : []).filter((c) => c.revokedAt === null).map((c) => c.provider)
+  const disabledProviders = useDisabledAiProviders()
+  const connected = (consents.state.status === 'success' ? consents.state.data : [])
+    .filter((c) => c.revokedAt === null && !disabledProviders.has(c.provider))
+    .map((c) => c.provider)
   const chosen = provider && connected.includes(provider) ? provider : connected[0]
   const isMinor = member ? !member.isSelf : false
 
