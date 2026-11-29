@@ -1,5 +1,6 @@
 import { AppError } from './errors'
 import { parseJsonBody } from './safe'
+import { notifyServiceDisabled } from './serviceDisabled'
 import { expiryFrom, isExpiring, singleFlight } from './session'
 import { apiBaseUrl, toErrorCode, type Problem } from './apiClient'
 import type { ProfessionalValidationStatus } from '@/types/professional'
@@ -48,7 +49,9 @@ export function nullsToUndefined<T>(value: unknown): T {
 function problemError(data: unknown, res: Response): AppError {
   const problem = data as Problem | undefined
   const retryAfter = Number(res.headers.get('Retry-After'))
-  return new AppError(toErrorCode(problem?.code ?? 'UNKNOWN'), Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined)
+  const code = toErrorCode(problem?.code ?? 'UNKNOWN')
+  if (code === 'SERVICE_DISABLED') notifyServiceDisabled(problem?.detail)
+  return new AppError(code, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined, code === 'SERVICE_DISABLED' ? problem?.detail : undefined)
 }
 
 /** Chama `/api/v1/professional-portal/...` com o token do profissional (nunca o de `User` nem o da clínica). */

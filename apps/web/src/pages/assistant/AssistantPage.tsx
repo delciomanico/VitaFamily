@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/Badge'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/contexts/AuthContext'
-import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useAiEnabled, useDisabledAiProviders } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
+import { useDisabledService } from '@/hooks/useDisabledService'
 import { keyStore } from '@/lib/ai/keyStore'
 import { PROVIDERS, type ProviderInfo } from '@/lib/ai/providers'
 import { hasApiBackend } from '@/lib/apiClient'
@@ -23,6 +24,7 @@ import type { AiConsent } from '@/types/ai'
 /** Assistente Vita (UC-AI-01/04): escolher quem, ligar ou desligar um fornecedor de IA e ir para a análise de sintomas. */
 export function AssistantPage() {
   const enabled = useAiEnabled()
+  const disabledAssistant = useDisabledService('ai_assistant')
   const { user, family } = useAuth()
   const toast = useToast()
   const familyId = family?.id ?? ''
@@ -48,6 +50,9 @@ export function AssistantPage() {
     [userId, keyChanges],
   )
   const missingKey = new Set(keys.state.status === 'success' ? keys.state.data : [])
+  const disabledProviders = useDisabledAiProviders()
+  // Um fornecedor desligado só continua na lista para quem já o ligou: tem de poder retirar o consentimento.
+  const offered = PROVIDERS.filter((p) => !disabledProviders.has(p.id) || active.has(p.id))
 
   const disconnect = useCallback(async () => {
     if (!disconnecting || !member) return
@@ -68,7 +73,11 @@ export function AssistantPage() {
   if (!enabled) {
     return (
       <Page title="Assistente Vita" backTo={paths.settings} backLabel="Perfil">
-        <EmptyState icon={Sparkles} title="O assistente ainda não está disponível" description="Quando estiver, aparece aqui para ligar." />
+        {disabledAssistant ? (
+          <EmptyState icon={Sparkles} title="Recurso temporariamente indisponível" description={disabledAssistant.message ?? 'Assistente de IA. Voltará em breve.'} />
+        ) : (
+          <EmptyState icon={Sparkles} title="O assistente ainda não está disponível" description="Quando estiver, aparece aqui para ligar." />
+        )}
       </Page>
     )
   }
@@ -104,13 +113,15 @@ export function AssistantPage() {
             {consents.state.status === 'error' && <ErrorState onRetry={consents.reload} />}
             {consents.state.status === 'success' && (
               <ul className="flex flex-col">
-                {PROVIDERS.map((p) => (
+                {offered.map((p) => (
                   <li key={p.id} className="flex min-h-16 items-center gap-3 border-b border-border py-2">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-medium">{p.label}</span>
-                      <span className="text-sm text-muted">{active.has(p.id) && missingKey.has(p.id) ? 'Falta a chave neste aparelho' : 'Com a sua chave de API'}</span>
+                      <span className="text-sm text-muted">
+                        {disabledProviders.has(p.id) ? 'Temporariamente indisponível' : active.has(p.id) && missingKey.has(p.id) ? 'Falta a chave neste aparelho' : 'Com a sua chave de API'}
+                      </span>
                     </span>
-                    {active.has(p.id) && missingKey.has(p.id) ? (
+                    {active.has(p.id) && missingKey.has(p.id) && !disabledProviders.has(p.id) ? (
                       <>
                         <Button variant="secondary" size="md" onClick={() => setConnecting(p)}>
                           Pôr chave

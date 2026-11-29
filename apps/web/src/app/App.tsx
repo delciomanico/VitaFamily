@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router-dom'
+import { ServiceUnavailableSheet } from '@/components/support/ServiceUnavailableSheet'
 import { BootSplash } from '@/components/ui/BootSplash'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { ToastProvider } from '@/components/ui/Toast'
@@ -14,6 +15,7 @@ export function App() {
       <AuthProvider>
         <RouterProvider router={router} />
         <BootSplash />
+        <ServiceUnavailableSheet />
       </AuthProvider>
     </ToastProvider>
     </ErrorBoundary>

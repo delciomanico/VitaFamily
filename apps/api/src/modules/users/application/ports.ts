@@ -3,7 +3,7 @@
 // que esta camada nunca precise de importar "kysely" (banido em domain/application).
 import type { AuditEvent } from "../../audit/index.js";
 import type { Clock } from "../../../platform/clock/index.js";
-import type { User } from "../domain/user.js";
+import type { AdminRole, User } from "../domain/user.js";
 
 export interface NewUserRecord {
   id: string;
@@ -52,7 +52,12 @@ export interface UsersRepository<Trx> {
   /** Para `admin` (FR-ADM-01): todas as contas, por ordem de criação. */
   listAll(trx: Trx, filter: AccountListFilter): Promise<AccountPage>;
   setSuspension(trx: Trx, id: string, suspension: Suspension | null): Promise<User>;
-  setPlatformRole(trx: Trx, id: string, role: User["platformRole"]): Promise<User>;
+  setPlatformRole(trx: Trx, id: string, role: User["platformRole"], adminRole?: AdminRole): Promise<User>;
+  /** Todos os administradores, bloqueados até ao fim da transação (BR-ADM-13). */
+  lockAdmins(trx: Trx): Promise<User[]>;
+  /** Contas `ACTIVE` sem papel de administrador (destinatários de avisos, BR-SUP-11); `onlyIds` filtra uma escolha. */
+  listActiveNonAdminIds(trx: Trx, onlyIds?: string[]): Promise<string[]>;
+  findBriefs(trx: Trx, ids: string[]): Promise<{ id: string; email: string; name: string }[]>;
   /** Eliminação definitiva (BR-ACC-07): sessões, tokens e preferências saem por cascata. */
   deleteById(trx: Trx, id: string): Promise<void>;
 }

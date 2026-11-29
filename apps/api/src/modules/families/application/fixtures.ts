@@ -115,6 +115,10 @@ export class FakeMembersRepository implements MembersRepository<FakeTrx> {
     return Promise.resolve(out);
   }
 
+  listUserIdsByMembership(): Promise<string[]> {
+    return Promise.reject(new Error("não usado nestes testes"));
+  }
+
   async listByFamily(_trx: FakeTrx, familyId: string): Promise<FamilyMember[]> {
     return Promise.resolve([...this.byId.values()].filter((m) => m.familyId === familyId));
   }

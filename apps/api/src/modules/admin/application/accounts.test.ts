@@ -38,6 +38,7 @@ function setup() {
     audit: { record: (_trx, event) => { events.push(event); return Promise.resolve(); } },
     users: {
       byId: (_t, id) => Promise.resolve(accounts.get(id) ?? null),
+      lockAdmins: () => Promise.resolve([]),
       listAccounts: (_t, filter) => (listFilters.push(filter), Promise.resolve({ items: [...accounts.values()].filter((u) => !filter.status || u.status === filter.status), nextCursor: null })),
       setSuspension: (_t, id, suspension) => {
         const user = accounts.get(id);

@@ -5,6 +5,7 @@ import { ValidationError } from "../../../platform/errors/index.js";
 
 export type UserStatus = "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED";
 export type PlatformRole = "NONE" | "PLATFORM_ADMIN";
+export type AdminRole = "SUPER_ADMIN" | "SUPPORT" | "MODERATOR";
 
 export interface User {
   id: string;
@@ -15,6 +16,8 @@ export interface User {
   timezone: string; // IANA (BR-ACC-04).
   status: UserStatus;
   platformRole: PlatformRole;
+  /** ADR-040: só com `platformRole = PLATFORM_ADMIN`. */
+  adminRole?: AdminRole;
   emailVerifiedAt?: Date;
   termsAcceptedVersion: string;
   termsAcceptedAt: Date;

@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { PasswordInput } from '@/components/ui/Input'
 import { FormError } from '@/components/ui/states'
 import { hasApiBackend } from '@/lib/apiClient'
+import { errorMessage, isAppError } from '@/lib/errors'
 import { keyStore } from '@/lib/ai/keyStore'
 import { callProvider, ProviderError, providerLabel, type ProviderCredential, type ProviderInfo } from '@/lib/ai/providers'
 import { CONSENT_VERSION, consentIntro, consentPoints, minorNotice, providerOwner } from '@/lib/ai/texts'
@@ -37,6 +38,7 @@ async function testConnection(provider: ProviderInfo['id'], credential: Provider
 
 /** Texto pt-PT para uma falha do teste de ligação (nunca inclui o corpo da resposta do fornecedor). */
 function testMessage(error: unknown): string {
+  if (isAppError(error, 'SERVICE_DISABLED')) return errorMessage(error)
   if (error instanceof ProviderError) {
     if (error.failure === 'AUTH') return `O fornecedor não aceitou a chave. Confirme-a e tente de novo.${error.status ? ` (código ${error.status})` : ''}`
     if (error.failure === 'FAILED' && error.status) return `O fornecedor recusou o pedido (código ${error.status}). Confirme a chave e o acesso ao modelo.`

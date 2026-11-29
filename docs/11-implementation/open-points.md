@@ -147,3 +147,15 @@ Registo das pendências conhecidas depois das Fases 1 e 2. Nenhuma altera o cont
 > **M18 — decisões de implementação (2026-11-25; a rever no spike OP-133):** (1) **Gemini:** «Continuar com Google» por **pop-up OAuth com fluxo implícito** e retorno em `/oauth/google`, **sem script de terceiros na app**; token só em memória, sem *refresh token* (novo consentimento quando expira); o **âmbito** `generative-language.retriever` e a verificação da app pela Google estão **por confirmar**; `client ID` por `VITE_GOOGLE_CLIENT_ID` (build arg; sem ele o Gemini não é oferecido). (2) Modelos por omissão no cliente: `claude-haiku-5-5`, `gpt-4o-mini`, `gemini-flash-latest`, com `gemini-flash-lite-latest` se o principal responder 503 (a confirmar por conta; `gemini-2.0-flash` devolvia 404). (3) **Divergência de contrato a decidir:** a política de acesso devolve `423 MEMBER_BLOCKED` para membro bloqueado nas operações `ai`, que o OpenAPI não descreve (404 no contrato). (4) `GET /ai/guardrails` aplica o texto **provisório** (OP-137/OP-141); a lista de sinais de alarme e a lista de bloqueio têm de ser revistas clinicamente antes de ligar a flag. (5) O estado `outcome-once` (idempotência do desfecho) usa o `RateLimiter` (Redis), não uma tabela. (6) **Sem CSP** na app hoje (`security-headers.conf`): a «CSP estrita» do ADR-039 fica por implementar.
 >
 > **M18 — Gemini e limites (2026-11-29, decisão do proprietário):** o modelo principal passa a `gemini-flash-lite-latest` (mais rápido e com quota gratuita maior) e `gemini-flash-latest` fica de reserva; pede-se `thinkingLevel: low`; com limite atingido ou modelo ocupado (429/500/502/503/504) passa-se logo ao outro modelo, sem repetir o mesmo. Substitui, quanto ao modelo, a decisão (2) de 2026-11-25. **Ligação:** passa a ser pela chave de API de cada utilizador; a decisão (1) de 2026-11-25 (OAuth) fica sem efeito.
+
+## ADR-040 — administração (2026-11-28)
+
+| ID | Pendência |
+|---|---|
+| OP-144 | Avisos e chat de suporte só para `User`. Profissionais e contas de clínica não recebem: decidir se entram (caixa própria no portal). |
+| OP-145 | Os backups geridos no painel cobrem só o PostgreSQL; ficheiros (MinIO) continuam sem cópia automatizada (`deployment.md` §5). **Prioridade 1 antes do lançamento.** |
+| OP-146 | Promover a administrador só contas sem família (BR-ADM-12). A CLI não faz esta verificação (comportamento anterior). A eliminação de conta pelo próprio último `SUPER_ADMIN` não é bloqueada: recupera-se pela CLI. |
+| OP-147 | Ratificar o catálogo de serviços desligáveis (BR-ADM-14/15). |
+| OP-148 | Ratificar limites do suporte (3 conversas abertas, 30 mensagens/hora, só a equipa fecha). Sem aviso automático à equipa quando um utilizador escreve (só contador no painel). |
+| OP-149 | Ratificar retenção de 12 meses; **incluir conversas de suporte e avisos na exportação de dados** (`lifecycle`); cobrir na AIPD e nos textos legais. |
+| OP-150 | O ficheiro de backup fica no mesmo servidor: definir cópia para fora da VPS (UE, encriptada) e ensaiar o restauro. |

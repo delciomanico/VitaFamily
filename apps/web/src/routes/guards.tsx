@@ -18,6 +18,8 @@ export function useSignedInTarget(requested?: string | null): string {
   if (from?.startsWith(paths.inviteAccept)) return from
   // Platform Admin (CLI create-platform-admin) nunca tem família — vai direto para a sua área.
   if (user?.platformRole === 'PLATFORM_ADMIN') return from ?? paths.admin
+  // ADR-040: a ligação de um aviso ou de uma mensagem da equipa abre também a quem não tem família.
+  if (from?.startsWith(paths.support)) return from
   if (!family) return paths.setupFamily
   return from ?? paths.home
 }

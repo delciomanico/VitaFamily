@@ -1,4 +1,4 @@
-import { isAppError } from '@/lib/errors'
+import { errorMessage, isAppError } from '@/lib/errors'
 import { aiService } from '@/services/ai.service'
 import type { AiGuardrails, AiKind, AiOutcome, AiProviderId, AiResult, AiSession } from '@/types/ai'
 import { detectAlarm, parseAnswer } from './guardrails'
@@ -100,6 +100,7 @@ export async function runAssistant(input: RunInput): Promise<AiResult> {
   try {
     ;({ session, guardrails } = await openSession(input, guardrails))
   } catch (err) {
+    if (isAppError(err, 'SERVICE_DISABLED')) return error('FAILED', errorMessage(err))
     if (isAppError(err, 'FORBIDDEN')) return error('CONSENT', MESSAGES.consent)
     if (isAppError(err, 'RATE_LIMITED')) return error('RATE', MESSAGES.rate)
     return error('FAILED', MESSAGES.failed)

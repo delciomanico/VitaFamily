@@ -101,6 +101,9 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      // ADR-040: apoio e avisos chegam também a contas sem família.
+      { path: paths.support, ...page(() => import('@/pages/support/SupportPage'), 'SupportPage') },
+      { path: `${paths.support}/:threadId`, ...page(() => import('@/pages/support/SupportThreadPage'), 'SupportThreadPage') },
       {
         element: <RequireFamily />,
         children: [
@@ -271,6 +274,13 @@ export const routes: RouteObject[] = [
                 path: 'specialties',
                 ...page(() => import('@/pages/admin/AdminSpecialtiesPage'), 'AdminSpecialtiesPage'),
               },
+              { path: 'support', ...page(() => import('@/pages/admin/AdminSupportPage'), 'AdminSupportPage') },
+              { path: 'support/:threadId', ...page(() => import('@/pages/admin/AdminSupportThreadPage'), 'AdminSupportThreadPage') },
+              { path: 'announcements', ...page(() => import('@/pages/admin/AdminAnnouncementsPage'), 'AdminAnnouncementsPage') },
+              { path: 'admins', ...page(() => import('@/pages/admin/AdminAdminsPage'), 'AdminAdminsPage') },
+              { path: 'services', ...page(() => import('@/pages/admin/AdminServicesPage'), 'AdminServicesPage') },
+              { path: 'ai', ...page(() => import('@/pages/admin/AdminAiPage'), 'AdminAiPage') },
+              { path: 'backups', ...page(() => import('@/pages/admin/AdminBackupsPage'), 'AdminBackupsPage') },
               { path: 'payment-disputes', ...page(() => import('@/pages/admin/AdminPaymentDisputesPage'), 'AdminPaymentDisputesPage') },
               { path: 'payment-disputes/:proofId', ...page(() => import('@/pages/admin/AdminPaymentDisputeDetailPage'), 'AdminPaymentDisputeDetailPage') },
               { path: 'review-reports', ...page(() => import('@/pages/admin/AdminReviewReportsPage'), 'AdminReviewReportsPage') },

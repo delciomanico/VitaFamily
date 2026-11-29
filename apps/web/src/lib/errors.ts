@@ -25,6 +25,7 @@ export type ErrorCode =
   | 'INVALID_STATE_TRANSITION'
   | 'DOCUMENT_LIMIT_EXCEEDED'
   | 'SERVICE_UNAVAILABLE'
+  | 'SERVICE_DISABLED'
   | 'PROFESSIONAL_LOCKED'
   | 'DOCUMENT_NOT_AVAILABLE'
   | 'CONVERSATION_CLOSED'
@@ -40,11 +41,15 @@ export class AppError extends Error {
   /** Segundos de espera (cabeçalho `Retry-After` de um 429), quando o servidor os indica. */
   readonly retryAfterSeconds?: number
 
-  constructor(code: ErrorCode, retryAfterSeconds?: number) {
+  /** Mensagem do administrador num serviço desligado (ADR-040); só se guarda para `SERVICE_DISABLED`. */
+  readonly detail?: string
+
+  constructor(code: ErrorCode, retryAfterSeconds?: number, detail?: string) {
     super(code)
     this.name = 'AppError'
     this.code = code
     this.retryAfterSeconds = retryAfterSeconds
+    this.detail = detail
   }
 }
 
@@ -75,6 +80,7 @@ const messages: Record<ErrorCode, string> = {
   INVALID_STATE_TRANSITION: 'O pedido já mudou de estado. Atualize a página.',
   DOCUMENT_LIMIT_EXCEEDED: 'Já tem 5 anexos neste pedido. Remova um para juntar outro.',
   SERVICE_UNAVAILABLE: 'Não foi possível verificar o ficheiro agora. Tente mais tarde.',
+  SERVICE_DISABLED: 'Recurso temporariamente indisponível.',
   PROFESSIONAL_LOCKED: 'Neste estado não pode alterar isto. Se precisar, peça ao administrador para reabrir o perfil.',
   DOCUMENT_NOT_AVAILABLE: 'Este ficheiro ainda não está disponível para descarregar.',
   CONVERSATION_CLOSED: 'Esta conversa já não aceita mensagens: está fechada ou o profissional está indisponível.',
@@ -88,7 +94,8 @@ const messages: Record<ErrorCode, string> = {
 
 /** Mensagem amigável para mostrar ao utilizador (nunca códigos técnicos). */
 export function errorMessage(error: unknown): string {
-  return error instanceof AppError ? messages[error.code] : messages.UNKNOWN
+  if (!(error instanceof AppError)) return messages.UNKNOWN
+  return error.code === 'SERVICE_DISABLED' && error.detail ? error.detail : messages[error.code]
 }
 
 export function isAppError(error: unknown, code: ErrorCode): boolean {

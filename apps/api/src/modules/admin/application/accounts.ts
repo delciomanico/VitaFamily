@@ -2,13 +2,15 @@
 // saúde — este módulo só importa `users` e `audit` (modules.md §3.4). Conta suspensa não faz login
 // nem renova sessão (BR-ACC-05): `auth` já recusa `SUSPENDED` no login, no refresh e a cada pedido.
 import type { Clock } from "../../../platform/clock/index.js";
-import { ForbiddenError, NotFoundError, ValidationError } from "../../../platform/errors/index.js";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../../platform/errors/index.js";
 import { parsePageParams } from "../../../platform/page/index.js";
 import { auditContextFields, type AuditEvent } from "../../audit/index.js";
+import { keepsActiveSuperAdmin, type AdminRole } from "../domain/permissions.js";
 
 export interface ActorIdentity {
   userId: string;
   platformAdmin: boolean;
+  adminRole?: AdminRole;
 }
 
 export interface RequestContext {
@@ -26,6 +28,7 @@ interface AccountRecord {
   status: AccountStatus;
   createdAt: Date;
   platformRole?: "NONE" | "PLATFORM_ADMIN";
+  adminRole?: AdminRole;
   emailVerifiedAt?: Date;
   suspendedAt?: Date;
   suspensionReason?: string;
@@ -36,6 +39,7 @@ export interface AdminUsersPort<Trx> {
   byId: (trx: Trx, id: string) => Promise<AccountRecord | null>;
   listAccounts: (trx: Trx, filter: { status?: AccountStatus; q?: string; limit: number; cursor?: string }) => Promise<{ items: AccountRecord[]; nextCursor: string | null }>;
   setSuspension: (trx: Trx, id: string, suspension: { at: Date; reason: string } | null) => Promise<unknown>;
+  lockAdmins: (trx: Trx) => Promise<AccountRecord[]>;
 }
 
 export type AccessResetKind = "PASSWORD_RESET" | "EMAIL_VERIFICATION";
@@ -107,6 +111,13 @@ function requirePlatformAdmin(actor: ActorIdentity): void {
   }
 }
 
+/** BR-ADM-13: só um Super admin age sobre a conta de outro administrador. */
+function requireMayActOn(actor: ActorIdentity, target: AccountRecord): void {
+  if (target.platformRole === "PLATFORM_ADMIN" && actor.adminRole !== "SUPER_ADMIN") {
+    throw new ForbiddenError({ detail: "Só um Super admin gere a conta de um administrador." });
+  }
+}
+
 const STATUSES: AccountStatus[] = ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED"];
 
 export function createAdminListUsersUseCase<Trx>(deps: AdminAccountsDeps<Trx>) {
@@ -168,6 +179,7 @@ export function createAdminResetUserAccessUseCase<Trx>(deps: AdminAccountsDeps<T
     await deps.withTransaction(async (trx) => {
       const user = await deps.users.byId(trx, userId);
       if (!user) throw new NotFoundError();
+      requireMayActOn(actor, user);
       const kind = await deps.auth.resetUserAccess(trx, userId);
       await deps.audit.record(trx, {
         occurredAt: deps.clock.now(),
@@ -199,9 +211,14 @@ export function createAdminSuspendUserUseCase<Trx>(deps: AdminAccountsDeps<Trx>)
     await deps.withTransaction(async (trx) => {
       const user = await deps.users.byId(trx, userId);
       if (!user) throw new NotFoundError();
+      requireMayActOn(actor, user);
       if (user.status === "SUSPENDED") return; // idempotente
       if (user.id === actor.userId) {
         throw new ForbiddenError({ detail: "Não pode suspender a sua própria conta." });
+      }
+      // BR-ADM-13: suspender não pode deixar a plataforma sem Super admin ativo (bloqueio: dois a suspenderem-se mutuamente).
+      if (user.adminRole === "SUPER_ADMIN" && !keepsActiveSuperAdmin(await deps.users.lockAdmins(trx), userId)) {
+        throw new ConflictError({ detail: "Tem de ficar pelo menos um Super admin ativo." });
       }
       await deps.users.setSuspension(trx, userId, { at: deps.clock.now(), reason });
       await deps.audit.record(trx, {
@@ -225,6 +242,7 @@ export function createAdminReactivateUserUseCase<Trx>(deps: AdminAccountsDeps<Tr
     await deps.withTransaction(async (trx) => {
       const user = await deps.users.byId(trx, userId);
       if (!user) throw new NotFoundError();
+      requireMayActOn(actor, user);
       if (user.status !== "SUSPENDED") return; // idempotente
       await deps.users.setSuspension(trx, userId, null);
       await deps.audit.record(trx, {

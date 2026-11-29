@@ -8,6 +8,7 @@ import { createLogger } from "../platform/logger/index.js";
 import { createDb, createPool } from "../platform/db/index.js";
 import { SystemClock } from "../platform/clock/index.js";
 import { MinioStorage } from "../platform/storage/index.js";
+import { createSupportWorkerModule } from "../modules/support/index.js";
 import { createAuditModule } from "../modules/audit/index.js";
 import { createUsersModule } from "../modules/users/index.js";
 import { createFamiliesModule, SmtpMailer as FamiliesSmtpMailer } from "../modules/families/index.js";
@@ -88,6 +89,17 @@ export function main(): void {
     pushSender: new WebPushSender({ publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY, subject: config.VAPID_SUBJECT }),
     boss,
     logger,
+    appBaseUrl: config.APP_BASE_URL,
+  });
+  // ADR-040: entrega de avisos e mensagens de suporte (`support.deliver-notices`) e expurgo por retenção.
+  const supportWorker = createSupportWorkerModule({
+    db,
+    audit,
+    clock,
+    boss,
+    users: { findBriefs: users.findBriefs, listActiveNonAdminIds: users.listActiveNonAdminIds },
+    families: { listUserIdsByMembership: families.listUserIdsByMembership },
+    sender: { deliver: notificationsWorker.sendDirect },
   });
   const alertsWorker = createAlertsWorkerModule({
     db,
@@ -194,6 +206,7 @@ export function main(): void {
       await messagingWorker.registerWorkers();
       await consultationsWorker.registerWorkers();
       await recordSharingWorker.registerWorkers();
+      await supportWorker.registerWorkers();
       logger.info({}, "worker_started");
     })
     .catch((err: unknown) => {

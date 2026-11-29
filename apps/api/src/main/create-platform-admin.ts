@@ -9,8 +9,8 @@ import { createAuditModule } from "../modules/audit/index.js";
 import { createUsersModule } from "../modules/users/index.js";
 
 const MESSAGES: Record<CreatePlatformAdminResult, [code: number, message: (email: string) => string]> = {
-  CREATED: [0, (email) => `"${email}" é agora Platform Admin. Termine sessão e entre de novo para o token refletir o papel.`],
-  ALREADY_ADMIN: [0, (email) => `"${email}" já é Platform Admin (nada a fazer).`],
+  CREATED: [0, (email) => `"${email}" é agora Super admin da plataforma. Termine sessão e entre de novo para o token refletir o papel.`],
+  ALREADY_ADMIN: [0, (email) => `"${email}" já é Super admin (nada a fazer).`],
   NOT_FOUND: [1, (email) => `Não existe conta com o e-mail "${email}". Registe-a primeiro na aplicação.`],
   NOT_ACTIVE: [1, (email) => `A conta "${email}" não está ativa (e-mail por verificar ou suspensa).`],
 };

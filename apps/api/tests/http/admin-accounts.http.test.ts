@@ -87,6 +87,7 @@ async function buildHarness() {
     },
     families: { countFamiliesOfUser: () => Promise.resolve(1) },
     users: {
+      lockAdmins: () => Promise.resolve([]),
       byId: (_t, id) => Promise.resolve(users.get(id) ?? null),
       listAccounts: (_t, f) =>
         Promise.resolve({

@@ -19,6 +19,7 @@ import {
   Users,
   Watch,
   type LucideIcon,
+  MessageCircle,
 } from 'lucide-react'
 import { AccordionSection } from '@/components/app/Accordion'
 import type { Tone } from '@/lib/tones'
@@ -31,6 +32,7 @@ import { DetailSection } from '@/components/ui/InfoList'
 import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useInbox } from '@/hooks/useInbox'
 import { promptInstall, useInstallMode } from '@/lib/install'
 import { paths } from '@/routes/paths'
 
@@ -114,6 +116,8 @@ export function SettingsPage() {
   const { user, family, member, logout } = useAuth()
   const [leaving, setLeaving] = useState(false)
   const aiEnabled = useAiEnabled()
+  const inbox = useInbox()
+  const unread = inbox.unreadSupport + inbox.unreadAnnouncements
   const name = member?.name ?? user?.name ?? ''
 
   const shortcuts: SettingsItem[] = [
@@ -122,6 +126,7 @@ export function SettingsPage() {
     { to: paths.shares, label: 'Partilhas com profissionais', description: 'Quem pode ver os seus registos', icon: Share2 },
     { to: paths.watch, label: 'Relógio', description: 'Ligar e ver as medições', icon: Watch, tone: 'meds' },
     { to: paths.alerts, label: 'Alertas', description: 'O que precisa da sua atenção', icon: Bell, tone: 'chat' },
+    { to: paths.support, label: 'Ajuda e mensagens', description: unread > 0 ? `${unread} por ler` : 'Falar com a equipa e ver avisos', icon: MessageCircle },
     // M18: só aparece com o assistente ligado no servidor (AI_ASSISTANT_ENABLED).
     ...(aiEnabled ? [{ to: paths.assistant, label: 'Assistente Vita', description: 'Explicar os números e orientar sintomas', icon: Sparkles } satisfies SettingsItem] : []),
   ]

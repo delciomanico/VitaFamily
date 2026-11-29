@@ -41,12 +41,55 @@ export const PROVIDERS: ProviderInfo[] = [
 
 export const providerLabel = (id: AiProviderId): string => PROVIDERS.find((p) => p.id === id)?.label ?? id
 
-/** Modelos por omissão (configuráveis aqui; confirmar disponibilidade na conta do utilizador, OP-133). */
-const MODELS = { CLAUDE: 'claude-haiku-5-5', OPENAI: 'gpt-4o-mini', GEMINI: 'gemini-flash-lite-latest' } as const
-/** O modelo leve é o principal (mais rápido, quota maior); com limite atingido ou ocupado, tenta-se este, que tem quota própria. */
-const GEMINI_FALLBACK_MODEL = 'gemini-flash-latest'
-/** Limite atingido ou fornecedor ocupado. */
-const BUSY_STATUSES = [429, 500, 502, 503, 504]
+/** Limite atingido ou fornecedor ocupado (529: sobrecarga na Anthropic). */
+const BUSY_STATUSES = [429, 500, 502, 503, 504, 529]
+
+interface ModelChoice {
+  model: string
+  fallbackModel: string | null
+}
+
+/**
+ * Modelos por omissão; o administrador escolhe outros (ADR-040, `GET /platform/config` → `applyModelConfig`). Confirmar a disponibilidade na
+ * conta do utilizador (OP-133). No Gemini o modelo leve é o principal (mais rápido, quota maior).
+ */
+const DEFAULT_MODELS: Record<AiProviderId, ModelChoice> = {
+  CLAUDE: { model: 'claude-haiku-5-5', fallbackModel: null },
+  OPENAI: { model: 'gpt-4o-mini', fallbackModel: null },
+  GEMINI: { model: 'gemini-flash-lite-latest', fallbackModel: 'gemini-flash-latest' },
+}
+/** O nome entra no URL do Gemini: nada fora deste padrão é usado, venha de onde vier. */
+const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
+let models: Record<AiProviderId, ModelChoice> = { ...DEFAULT_MODELS }
+
+export function applyModelConfig(configs: ReadonlyArray<{ provider: AiProviderId; model: string; fallbackModel: string | null }>): void {
+  const next = { ...DEFAULT_MODELS }
+  for (const config of configs) {
+    if (!MODEL_PATTERN.test(config.model)) continue
+    const fallback = config.fallbackModel !== null && MODEL_PATTERN.test(config.fallbackModel) ? config.fallbackModel : null
+    next[config.provider] = { model: config.model, fallbackModel: fallback }
+  }
+  models = next
+}
+
+const isBusy = (error: unknown): error is ProviderError => error instanceof ProviderError && error.status !== undefined && BUSY_STATUSES.includes(error.status)
+
+/**
+ * Chama com o modelo principal e, com limite atingido ou fornecedor ocupado, passa ao de reserva. Se também falhar, o «limite atingido» (429) é
+ * a informação que prevalece.
+ */
+async function withFallback<T>(id: AiProviderId, call: (model: string) => Promise<T>): Promise<T> {
+  const { model, fallbackModel } = models[id]
+  try {
+    return await call(model)
+  } catch (first) {
+    if (!fallbackModel || !isBusy(first)) throw first
+    return call(fallbackModel).catch((second: unknown) => {
+      throw first.status !== 429 && isBusy(second) ? second : first
+    })
+  }
+}
+
 const MAX_TOKENS = 1400
 /** Nos modelos Gemini atuais o «raciocínio» conta para o limite de saída: com 1400 a resposta podia vir cortada ou vazia. */
 const GEMINI_MAX_TOKENS = 8192
@@ -106,20 +149,24 @@ const secret = (credential: ProviderCredential): string => credential.key
 
 const adapters: Record<AiProviderId, Adapter> = {
   CLAUDE: async (credential, { system, user }, signal) => {
-    const data = (await post(
-      'https://api.anthropic.com/v1/messages',
-      { 'x-api-key': secret(credential), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      { model: MODELS.CLAUDE, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] },
-      signal,
+    const data = (await withFallback('CLAUDE', (model) =>
+      post(
+        'https://api.anthropic.com/v1/messages',
+        { 'x-api-key': secret(credential), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        { model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: user }] },
+        signal,
+      ),
     )) as { content?: Array<{ text?: unknown }> }
     return text(data.content?.[0]?.text)
   },
   OPENAI: async (credential, { system, user }, signal) => {
-    const data = (await post(
-      'https://api.openai.com/v1/chat/completions',
-      { Authorization: `Bearer ${secret(credential)}` },
-      { model: MODELS.OPENAI, max_tokens: MAX_TOKENS, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] },
-      signal,
+    const data = (await withFallback('OPENAI', (model) =>
+      post(
+        'https://api.openai.com/v1/chat/completions',
+        { Authorization: `Bearer ${secret(credential)}` },
+        { model, max_tokens: MAX_TOKENS, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] },
+        signal,
+      ),
     )) as { choices?: Array<{ message?: { content?: unknown } }> }
     return text(data.choices?.[0]?.message?.content)
   },
@@ -146,14 +193,7 @@ const adapters: Record<AiProviderId, Adapter> = {
         throw error
       }
     }
-    const isBusy = (error: unknown): error is ProviderError => error instanceof ProviderError && error.status !== undefined && BUSY_STATUSES.includes(error.status)
-    const data = (await generate(MODELS.GEMINI).catch(async (first: unknown) => {
-      if (!isBusy(first)) throw first
-      // Sem repetir o mesmo modelo: passa logo ao outro. Se também falhar, o «limite atingido» (429) é a informação que prevalece.
-      return generate(GEMINI_FALLBACK_MODEL).catch((second: unknown) => {
-        throw first.status !== 429 && isBusy(second) ? second : first
-      })
-    })) as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
+    const data = (await withFallback('GEMINI', generate)) as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
     return text(data.candidates?.[0]?.content?.parts?.[0]?.text)
   },
 }

@@ -6,10 +6,11 @@ import { ChevronRight, House, Mail, type LucideIcon } from 'lucide-react'
 import { z } from 'zod'
 import { AuthFooter, AuthScreen } from '@/components/layout/AuthScreen'
 import { LogoMark } from '@/components/layout/Logo'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { FormError } from '@/components/ui/states'
 import { useAuth } from '@/contexts/AuthContext'
+import { useInbox } from '@/hooks/useInbox'
 import { errorMessage } from '@/lib/errors'
 import { paths } from '@/routes/paths'
 import { SETUP_STEPS } from './steps'
@@ -32,6 +33,8 @@ export function SetupFamilyPage() {
 
 function ChooseStart() {
   const { logout } = useAuth()
+  const inbox = useInbox()
+  const unread = inbox.unreadSupport + inbox.unreadAnnouncements
   return (
     <AuthScreen
       title="Bem-vindo ao Vita Family"
@@ -53,6 +56,9 @@ function ChooseStart() {
         />
       </div>
       <AuthFooter>
+        <ButtonLink to={paths.support} variant="secondary" size="lg" fullWidth>
+          {unread > 0 ? `Ajuda e mensagens (${unread} por ler)` : 'Ajuda e mensagens'}
+        </ButtonLink>
         <Button variant="soft" size="lg" fullWidth onClick={logout}>
           Sair
         </Button>

@@ -34,6 +34,13 @@ export function createResetUserAccessUseCase<Trx>(deps: AuthDeps<Trx>) {
   };
 }
 
+/** ADR-040 (BR-ADM-13): retirar o papel de administrador termina todas as sessões. Sem e-mail. */
+export function createRevokeAllSessionsUseCase<Trx>(deps: AuthDeps<Trx>) {
+  return async function revokeAllSessions(trx: Trx, userId: string): Promise<void> {
+    await deps.sessionRepo.revokeAllForUser(trx, userId, deps.clock.now());
+  };
+}
+
 export function createGetSessionStatsUseCase<Trx>(deps: AuthDeps<Trx>) {
   return function getSessionStats(trx: Trx, userId: string): Promise<SessionStats> {
     return deps.sessionRepo.stats(trx, userId, deps.clock.now());

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { LoadingState } from '@/components/ui/states'
 import { useAuth } from '@/contexts/AuthContext'
-import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useAiEnabled, useDisabledAiProviders } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
 import { runAssistant } from '@/lib/ai/assistant'
 import { providerLabel } from '@/lib/ai/providers'
@@ -35,7 +35,10 @@ export function AiSummaryCard({ memberId, range }: Props) {
   const eligible = useAsync(() => (enabled ? aiService.eligibleMembers(familyId, userId) : Promise.resolve([])), [enabled, familyId, userId])
   const allowed = eligible.state.status === 'success' && eligible.state.data.some((m) => m.id === memberId)
   const consents = useAsync(() => (allowed ? aiService.listConsents(familyId, memberId) : Promise.resolve([])), [allowed, familyId, memberId])
-  const connected: AiProviderId[] = (consents.state.status === 'success' ? consents.state.data : []).filter((c) => c.revokedAt === null).map((c) => c.provider)
+  const disabledProviders = useDisabledAiProviders()
+  const connected: AiProviderId[] = (consents.state.status === 'success' ? consents.state.data : [])
+    .filter((c) => c.revokedAt === null && !disabledProviders.has(c.provider))
+    .map((c) => c.provider)
 
   if (!enabled || !allowed || consents.state.status !== 'success') return null
 

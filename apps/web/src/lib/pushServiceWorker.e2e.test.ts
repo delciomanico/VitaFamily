@@ -64,6 +64,22 @@ describe('service worker de push', () => {
     expect(showNotification).toHaveBeenCalledWith('Vita Family', expect.objectContaining({ body: expect.stringContaining('Abra a app') }))
   })
 
+  it('uma mensagem da equipa abre «Ajuda e mensagens» (ADR-040)', async () => {
+    const { listeners, showNotification } = loadWorker()
+    const { event, done } = pushEvent(JSON.stringify({ title: 'Vita Family — Apoio', body: 'Tem uma nova mensagem.', url: '/app/support' }))
+    listeners.push?.(event)
+    await done()
+    expect(showNotification).toHaveBeenCalledWith('Vita Family — Apoio', expect.objectContaining({ tag: 'vita-team', data: { url: '/app/support' } }))
+  })
+
+  it.each(['https://mau.example', '//mau.example', '/app/../x', 'javascript:alert(1)'])('ignora um destino fora da app (%s)', async (url) => {
+    const { listeners, showNotification } = loadWorker()
+    const { event, done } = pushEvent(JSON.stringify({ title: 't', body: 'b', url }))
+    listeners.push?.(event)
+    await done()
+    expect(showNotification).toHaveBeenCalledWith('t', expect.objectContaining({ data: { url: '/app/alerts' } }))
+  })
+
   it('o clique fecha a notificação e abre os alertas quando não há janela aberta', async () => {
     const { listeners, openWindow } = loadWorker()
     const close = vi.fn()

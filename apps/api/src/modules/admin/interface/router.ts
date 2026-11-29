@@ -23,7 +23,7 @@ function requireActor(): ActorIdentity {
   if (!actor) {
     throw new UnauthenticatedError({ detail: "Sem sessão válida." });
   }
-  return { userId: actor.userId, platformAdmin: actor.platformAdmin };
+  return { userId: actor.userId, platformAdmin: actor.platformAdmin, ...(actor.adminRole ? { adminRole: actor.adminRole } : {}) };
 }
 
 function queryString(req: { query: Record<string, unknown> }, name: string): string | undefined {

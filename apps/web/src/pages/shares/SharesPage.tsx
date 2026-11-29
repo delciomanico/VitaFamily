@@ -1,3 +1,4 @@
+import { ServiceNotice } from '@/components/support/ServiceNotice'
 import { useState } from 'react'
 import { Share2 } from 'lucide-react'
 import { Page } from '@/components/layout/Page'
@@ -47,6 +48,7 @@ export function SharesPage() {
 
   return (
     <Page title="Partilhas com profissionais" backTo={paths.bookings} backLabel="Marcações">
+      <ServiceNotice service="record_sharing" />
       {list.state.status === 'loading' && <LoadingState rows={3} />}
       {list.state.status === 'error' && <ErrorState onRetry={list.reload} />}
       {list.state.status === 'success' && (

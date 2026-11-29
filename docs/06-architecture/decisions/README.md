@@ -42,3 +42,5 @@
 - ADR-039 — **ACEITE no princípio (2026-11-21, decisão do proprietário; detalhes a ratificar, OP-132..143)**: assistente de IA **ligado pelo utilizador** (Gemini, Claude e GPT com a chave de API do próprio utilizador, guardada só no dispositivo; emenda de 2026-11-29: sem login OAuth, cada um com o limite da sua conta), **chamada direta do dispositivo ao fornecedor** (a Vita não é intermediária), insights e análise de sintomas leve com limites estritos (sem diagnóstico/medicação), recomendação de especialidade ligada ao mercado, sinais de alarme ⇒ urgência, filtro de saída e lista de bloqueio, só tutor para dependentes, consentimento por fornecedor e membro (`ai_consents`); **substitui parcialmente ADR-022**; gate: AIPD + parecer jurídico (dispositivo médico)
 
 Alterar uma decisão exige um novo ADR que a substitua (change control, prompt §23).
+
+- ADR-040 — **ACEITE (2026-11-28, decisão do proprietário)**: administração robusta: papéis `SUPER_ADMIN`/`SUPPORT`/`MODERATOR`, interruptores de serviços, fornecedores e modelos de IA, chat de suporte e avisos, backups geridos no painel (sem restauro). Emenda ADR-023 e ADR-039.

@@ -1,3 +1,4 @@
+import { ServiceNotice } from '@/components/support/ServiceNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoaderCircle, SearchX, SlidersHorizontal } from 'lucide-react'
@@ -355,6 +356,7 @@ export function MarketplacePage() {
     <Page
       title="Profissionais"
     >
+      <ServiceNotice service="marketplace_search" />
       {state.status === 'loading' && <LoadingState rows={3} />}
       {state.status === 'error' && <ErrorState message={errorMessage(state.error)} onRetry={reload} />}
       {state.status === 'success' && <MarketplaceSearch filters={state.data} />}

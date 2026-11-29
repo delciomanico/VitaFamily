@@ -8,8 +8,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Switch } from '@/components/ui/Switch'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/contexts/AuthContext'
-import { useAiEnabled } from '@/hooks/useAiEnabled'
+import { useAiEnabled, useDisabledAiProviders } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
+import { useDisabledService } from '@/hooks/useDisabledService'
 import { runAssistant } from '@/lib/ai/assistant'
 import { PROVIDERS } from '@/lib/ai/providers'
 import { minorNotice } from '@/lib/ai/texts'
@@ -24,6 +25,7 @@ const MAX_TEXT = 1000
 /** Análise de sintomas leve (UC-AI-03): o texto sai DESTE aparelho direto para o fornecedor escolhido; a Vita nunca o vê. */
 export function SymptomsPage() {
   const enabled = useAiEnabled()
+  const disabledAssistant = useDisabledService('ai_assistant')
   const { user, family } = useAuth()
   const [params] = useSearchParams()
   const familyId = family?.id ?? ''
@@ -39,7 +41,10 @@ export function SymptomsPage() {
   const list = members.state.status === 'success' ? members.state.data : []
   const member = list.find((m) => m.id === params.get('membro')) ?? list[0]
   const consents = useAsync(() => (member ? aiService.listConsents(familyId, member.id) : Promise.resolve([])), [familyId, member?.id])
-  const connected = (consents.state.status === 'success' ? consents.state.data : []).filter((c) => c.revokedAt === null).map((c) => c.provider)
+  const disabledProviders = useDisabledAiProviders()
+  const connected = (consents.state.status === 'success' ? consents.state.data : [])
+    .filter((c) => c.revokedAt === null && !disabledProviders.has(c.provider))
+    .map((c) => c.provider)
   const chosen = provider && connected.includes(provider) ? provider : connected[0]
   const isMinor = member ? !member.isSelf : false
 
@@ -60,7 +65,11 @@ export function SymptomsPage() {
   if (!enabled) {
     return (
       <Page title="Tenho sintomas" backTo={paths.assistant} backLabel="Assistente">
-        <EmptyState icon={Sparkles} title="O assistente ainda não está disponível" />
+        {disabledAssistant ? (
+          <EmptyState icon={Sparkles} title="Recurso temporariamente indisponível" description={disabledAssistant.message ?? 'Assistente de IA. Voltará em breve.'} />
+        ) : (
+          <EmptyState icon={Sparkles} title="O assistente ainda não está disponível" />
+        )}
       </Page>
     )
   }

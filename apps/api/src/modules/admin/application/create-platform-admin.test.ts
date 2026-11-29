@@ -5,8 +5,8 @@ import { createCreatePlatformAdminUseCase, type CreatePlatformAdminDeps } from "
 type Status = "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED";
 type Role = "NONE" | "PLATFORM_ADMIN";
 
-function setup(status: Status, role: Role = "NONE") {
-  const user = { id: "u1", status, platformRole: role };
+function setup(status: Status, role: Role = "NONE", adminRole: "SUPER_ADMIN" | "SUPPORT" | undefined = role === "PLATFORM_ADMIN" ? "SUPER_ADMIN" : undefined) {
+  const user = { id: "u1", status, platformRole: role, ...(adminRole ? { adminRole } : {}) };
   const events: AuditEvent[] = [];
   const deps: CreatePlatformAdminDeps<null> = {
     clock: { now: () => new Date("2026-10-12T10:00:00.000Z") },
@@ -32,6 +32,11 @@ describe("create-platform-admin", () => {
     const { run, events } = setup("ACTIVE", "PLATFORM_ADMIN");
     await expect(run("a@x.pt")).resolves.toBe("ALREADY_ADMIN");
     expect(events).toHaveLength(0);
+  });
+
+  it("recupera: um administrador sem papel de super admin passa a super admin (BR-ADM-11)", async () => {
+    const { run } = setup("ACTIVE", "PLATFORM_ADMIN", "SUPPORT");
+    await expect(run("a@x.pt")).resolves.toBe("CREATED");
   });
 
   it.each([["PENDING_VERIFICATION"], ["SUSPENDED"]] as const)("recusa contas %s", async (status) => {

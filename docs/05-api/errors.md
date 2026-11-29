@@ -74,6 +74,7 @@
 | `RATE_LIMITED` | 429 | Demasiados pedidos; ver cabeçalho `Retry-After`. |
 | `INTERNAL_ERROR` | 500 | Erro inesperado (genérico). |
 | `SERVICE_UNAVAILABLE` | 503 | Dependência indisponível (readiness falhou). |
+| `SERVICE_DISABLED` | 503 | Serviço desligado pelo administrador (ADR-040, BR-ADM-14). `detail` = mensagem do administrador ou texto genérico «Recurso temporariamente indisponível.» (a app mostra sempre o título «Recurso temporariamente indisponível»). |
 
 ## Processos (ADR-032)
 Sem códigos novos. Reutilizam-se `NOT_FOUND` (processo inexistente, de outro membro/família, de categoria não legível pelo actor, de outra clínica ou sem clínica — **sempre 404, sem enumeração**, BR-PRC-05/06), `FORBIDDEN` (só no portal da clínica: `CLINIC_DOCTOR`), `MEMBER_BLOCKED` (423, membro bloqueado), `MALFORMED_REQUEST` (400: query inválida — `status`/`originType`/`limit` fora do contrato ou `cursor` inválido; convenção da plataforma para parâmetros, não `VALIDATION_ERROR`). Não há erros de escrita: não existem endpoints de escrita. `detail` nunca nomeia o ato nem a categoria negada.

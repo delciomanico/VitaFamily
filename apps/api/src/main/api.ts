@@ -34,6 +34,9 @@ import { createAppointmentsModule, type AppointmentsModule } from "../modules/ap
 import { createExaminationsModule, type ExaminationsModule } from "../modules/examinations/index.js";
 import { createLifecycleModule, type LifecycleModule } from "../modules/lifecycle/index.js";
 import { createAdminModule } from "../modules/admin/index.js";
+import { createBackupsModule } from "../modules/backups/index.js";
+import { createPlatformSettingsModule } from "../modules/platform-settings/index.js";
+import { createSupportModule } from "../modules/support/index.js";
 import { createReportsModule } from "../modules/reports/index.js";
 import { createAiAssistantModule, type SummaryFacts } from "../modules/ai-assistant/index.js";
 import { createNotificationsModule, SmtpMailer as NotificationsSmtpMailer, WebPushSender } from "../modules/notifications/index.js";
@@ -800,6 +803,17 @@ export function main(): void {
       })
     : null;
 
+  // ADR-040: definições (serviços e modelos de IA), suporte/avisos e backups.
+  const platformSettings = createPlatformSettingsModule({ db, audit, clock, aiAssistantAvailable: config.AI_ASSISTANT_ENABLED });
+  const support = createSupportModule({
+    db,
+    audit,
+    clock,
+    users: { findBriefs: users.findBriefs, listActiveNonAdminIds: users.listActiveNonAdminIds },
+    families: { listUserIdsByMembership: families.listUserIdsByMembership },
+  });
+  const backups = createBackupsModule({ db, audit, clock });
+
   const admin = createAdminModule({
     db,
     users,
@@ -927,6 +941,14 @@ export function main(): void {
     metrics: { middleware: metrics.httpMiddleware, handler: metrics.handler },
     registerHealthRoutes,
     registerRoutes: (router) => {
+      // ADR-040: guarda de papéis e portão de serviços ANTES de todos os routers.
+      router.use("/admin", admin.guard);
+      router.use(platformSettings.serviceGate);
+      router.use(platformSettings.router);
+      router.use(support.router);
+      router.use(support.adminRouter);
+      router.use(backups.router);
+      router.use(admin.adminsRouter);
       router.use(users.router);
       router.use(auth.router);
       router.use(families.router);
