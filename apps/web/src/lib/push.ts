@@ -85,11 +85,60 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return registration.pushManager.getSubscription()
 }
 
-/** Há uma subscrição push deste navegador (independentemente de a API a conhecer). */
+/** A subscrição foi criada com a chave VAPID atual? Com outra chave o serviço de push recusa todos os envios. */
+function usesKey(subscription: PushSubscription, key: string): boolean {
+  const current = subscription.options?.applicationServerKey
+  if (!current) return true // o navegador não diz: assume-se que sim
+  const used = new Uint8Array(current)
+  const expected = urlBase64ToUint8Array(key)
+  return used.length === expected.length && used.every((byte, i) => byte === expected[i])
+}
+
+/** A subscrição deste navegador com a chave atual; uma com chave antiga é substituída. `create`: cria-a se não existir. */
+async function subscriptionFor(registration: ServiceWorkerRegistration, key: string, create: boolean): Promise<PushSubscription | null> {
+  const existing = await registration.pushManager.getSubscription()
+  if (existing && usesKey(existing, key)) return existing
+  if (!existing && !create) return null
+  await existing?.unsubscribe()
+  return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+}
+
+/** Regista (ou atualiza) a subscrição na API, em nome do utilizador com sessão. */
+async function register(subscription: PushSubscription): Promise<void> {
+  const json = subscription.toJSON()
+  const p256dh = json.keys?.p256dh
+  const auth = json.keys?.auth
+  if (!json.endpoint || !p256dh || !auth) throw new Error('Subscrição push incompleta.')
+  const saved = await apiFetch<PushSubscriptionResponse>('/users/me/push-subscriptions', {
+    method: 'POST',
+    body: { endpoint: json.endpoint, p256dh, auth, userAgent: navigator.userAgent.slice(0, 255) },
+  })
+  localStorage.setItem(SUBSCRIPTION_ID_KEY, saved.id)
+}
+
+/**
+ * Ao abrir a app com sessão: se este aparelho já recebia avisos, volta a registá-lo na API (UC-ALR-06). O navegador guarda a subscrição, mas o
+ * servidor pode tê-la perdido (base de dados reposta), tê-la apagado ou tê-la em nome de outra conta. Nunca pede permissão nem cria uma
+ * subscrição de raiz; falhar não incomoda o utilizador.
+ */
+export async function syncPushSubscription(): Promise<void> {
+  const key = vapidPublicKey()
+  if (!key || !hasApiBackend() || pushSupport(key).status !== 'supported' || Notification.permission !== 'granted') return
+  try {
+    const subscription = await subscriptionFor(await readyRegistration(), key, false)
+    if (subscription) await register(subscription)
+  } catch {
+    // Fica para a próxima vez que a app abrir; nas definições pode ativar-se à mão.
+  }
+}
+
+/** Há uma subscrição push deste navegador, com a chave atual (a API recebe-a em `syncPushSubscription`). */
 export async function hasDeviceSubscription(): Promise<boolean> {
   if (pushSupport().status === 'unsupported' || !('serviceWorker' in navigator)) return false
   try {
-    return (await currentSubscription()) !== null
+    const subscription = await currentSubscription()
+    const key = vapidPublicKey()
+    return subscription !== null && (!key || usesKey(subscription, key))
   } catch {
     return false
   }
@@ -109,19 +158,9 @@ export async function enablePush(): Promise<PushSupport> {
 
   const key = vapidPublicKey()
   if (!key) return { status: 'not-configured' }
-  const registration = await readyRegistration()
-  const subscription =
-    (await registration.pushManager.getSubscription()) ??
-    (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }))
-  const json = subscription.toJSON()
-  const p256dh = json.keys?.p256dh
-  const auth = json.keys?.auth
-  if (!json.endpoint || !p256dh || !auth) throw new Error('Subscrição push incompleta.')
-  const saved = await apiFetch<PushSubscriptionResponse>('/users/me/push-subscriptions', {
-    method: 'POST',
-    body: { endpoint: json.endpoint, p256dh, auth, userAgent: navigator.userAgent.slice(0, 255) },
-  })
-  localStorage.setItem(SUBSCRIPTION_ID_KEY, saved.id)
+  const subscription = await subscriptionFor(await readyRegistration(), key, true)
+  if (!subscription) throw new Error('Subscrição push incompleta.')
+  await register(subscription)
   return { status: 'supported' }
 }
 

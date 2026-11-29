@@ -83,13 +83,18 @@ export function createSendJobUseCase<Trx>(deps: NotificationsWorkerDeps<Trx>) {
         }
 
         let delivered = false;
+        let pushError: string | undefined;
         for (const subscription of subscriptions) {
           const sendResult = await deps.pushSender.send(subscription, GENERIC_PUSH_PAYLOAD);
           if (sendResult.delivered) {
             delivered = true;
             await deps.pushSubscriptionsRepo.markSuccess(trx, subscription.id, now);
-          } else if (sendResult.invalidSubscription) {
-            await deps.pushSubscriptionsRepo.deleteByEndpoint(trx, subscription.endpoint);
+          } else {
+            // Só o código (ex.: `HTTP_403`, chaves VAPID que não batem certo): nunca o endpoint nem o corpo.
+            pushError = sendResult.errorCode;
+            if (sendResult.invalidSubscription) {
+              await deps.pushSubscriptionsRepo.deleteByEndpoint(trx, subscription.endpoint);
+            }
           }
         }
 
@@ -97,7 +102,7 @@ export function createSendJobUseCase<Trx>(deps: NotificationsWorkerDeps<Trx>) {
           await deps.notificationsRepo.markSent(trx, notification.id, now);
           result.sent += 1;
         } else {
-          const outcome = await handleFailure(trx, notification, now, "PUSH_SEND_FAILED");
+          const outcome = await handleFailure(trx, notification, now, pushError ? `PUSH_SEND_FAILED:${pushError}` : "PUSH_SEND_FAILED");
           result[outcome] += 1;
         }
       }

@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAsync } from '@/hooks/useAsync'
+import { syncPushSubscription } from '@/lib/push'
 import { alertService } from '@/services/alert.service'
 import { RefreshUnreadAlertsContext, UnreadAlertsContext } from './UnreadAlertsContext'
 import { AppBackdrop } from './AppBackdrop'
@@ -21,6 +23,15 @@ function useUnreadAlerts() {
   return { count: state.status === 'success' ? state.data : 0, reload }
 }
 
+/** Mantém o registo deste aparelho para os avisos (ver `syncPushSubscription`). */
+function usePushRegistration() {
+  const { user } = useAuth()
+  const userId = user?.id
+  useEffect(() => {
+    if (userId) void syncPushSubscription()
+  }, [userId])
+}
+
 /**
  * Estrutura da área autenticada.
  * Mobile/tablet: barra inferior (BottomNav) e, em cada página, faixa com voltar, título e alertas.
@@ -30,6 +41,7 @@ export function AppShell() {
   const unread = useUnreadAlerts()
   const { pathname } = useLocation()
   useBrandBackground()
+  usePushRegistration()
 
   return (
     <UnreadAlertsContext.Provider value={unread.count}>

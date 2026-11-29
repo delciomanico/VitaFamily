@@ -87,6 +87,7 @@ export function main(): void {
     mailer: new NotificationsSmtpMailer(config.SMTP_URL, config.MAIL_FROM),
     pushSender: new WebPushSender({ publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY, subject: config.VAPID_SUBJECT }),
     boss,
+    logger,
   });
   const alertsWorker = createAlertsWorkerModule({
     db,
@@ -97,6 +98,7 @@ export function main(): void {
     notifications: notificationsWorker,
     clock,
     boss,
+    logger,
   });
 
   // M9: maioridade, bloqueio e apagamento a 90 dias (UC-MEM-10) e limpeza de exportações expiradas.

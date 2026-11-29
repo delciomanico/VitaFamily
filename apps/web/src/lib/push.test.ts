@@ -136,3 +136,48 @@ describe('disablePush', () => {
     expect(subscription.unsubscribe).toHaveBeenCalled()
   })
 })
+
+describe('syncPushSubscription (o servidor pode ter perdido a subscrição)', () => {
+  const withKey = (browser: ReturnType<typeof installBrowser>, bytes: Uint8Array) => Object.assign(browser.subscription, { options: { applicationServerKey: bytes.buffer } })
+
+  it('subscrição já existente no aparelho ⇒ volta a registá-la na API, sem pedir permissão', async () => {
+    const browser = installBrowser({ permission: 'granted', subscription: true })
+    const { syncPushSubscription } = await load()
+    await syncPushSubscription()
+    expect(apiFetch).toHaveBeenCalledWith('/users/me/push-subscriptions', expect.objectContaining({ method: 'POST' }))
+    expect(browser.pushManager.subscribe).not.toHaveBeenCalled()
+    expect(browser.Notif.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('sem subscrição no aparelho (ou sem permissão) ⇒ não cria nem regista nada', async () => {
+    const none = installBrowser({ permission: 'granted' })
+    const first = await load()
+    await first.syncPushSubscription()
+    expect(none.pushManager.subscribe).not.toHaveBeenCalled()
+    installBrowser({ permission: 'default', subscription: true })
+    const second = await load()
+    await second.syncPushSubscription()
+    expect(apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('criada com outra chave VAPID ⇒ substitui-a e regista a nova', async () => {
+    const browser = installBrowser({ permission: 'granted', subscription: true })
+    withKey(browser, new Uint8Array(65).fill(7))
+    const { syncPushSubscription, hasDeviceSubscription } = await load()
+    expect(await hasDeviceSubscription()).toBe(false)
+    await syncPushSubscription()
+    expect(browser.subscription.unsubscribe).toHaveBeenCalled()
+    expect(browser.pushManager.subscribe).toHaveBeenCalledTimes(1)
+    expect(apiFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('com a chave atual mantém a subscrição; falha da API não se propaga', async () => {
+    const browser = installBrowser({ permission: 'granted', subscription: true })
+    const { syncPushSubscription, urlBase64ToUint8Array } = await load()
+    withKey(browser, urlBase64ToUint8Array(KEY))
+    apiFetch.mockRejectedValueOnce(new Error('sem rede'))
+    await expect(syncPushSubscription()).resolves.toBeUndefined()
+    expect(browser.subscription.unsubscribe).not.toHaveBeenCalled()
+  })
+})
+

@@ -57,6 +57,7 @@ NOTIFICAÇÃO         entrega por canal (push/e-mail) conforme preferências
 - **Ator:** User (cliente PWA) · **FR:** ALR-03, D12
 - **Fluxo:** concede permissão de notificações no browser → o cliente regista a subscrição push no backend → o utilizador pode revogá-la.
 - **Regra:** subscrições inválidas/expiradas são removidas.
+- **Reposição (2026-11-29):** ao abrir a app com sessão, um aparelho que já tem subscrição e permissão volta a registá-la (o servidor pode tê-la perdido ou tê-la em nome de outra conta; passa para quem tem sessão). Uma subscrição criada com outra chave VAPID é substituída. Nunca se pede permissão nem se cria uma subscrição sem um gesto do utilizador.
 
 ---
 

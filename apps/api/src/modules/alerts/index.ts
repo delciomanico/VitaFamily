@@ -16,6 +16,7 @@ import type PgBoss from "pg-boss";
 import type { Clock } from "../../platform/clock/index.js";
 import type { Database } from "../../platform/db/index.js";
 import { withTransaction } from "../../platform/db/index.js";
+import { loggedJob, type JobLogger } from "../../platform/logger/job.js";
 import type { AppointmentsReminderQueries } from "../appointments/index.js";
 import type { ExaminationsReminderQueries } from "../examinations/index.js";
 import type { FamiliesModule } from "../families/index.js";
@@ -116,6 +117,8 @@ export interface AlertsWorkerModuleDeps {
   notifications: NotificationsWorkerModule;
   clock: Clock;
   boss: PgBoss;
+  /** Registos do worker: alertas criados e falhas do job. */
+  logger?: JobLogger;
 }
 
 export interface AlertsWorkerModule {
@@ -151,7 +154,7 @@ export function createAlertsWorkerModule(deps: AlertsWorkerModuleDeps): AlertsWo
   const scanJob = createScanJobUseCase(alertsDeps);
 
   return {
-    registerWorkers: async () => [await registerScanWorker(deps.boss, scanJob)],
+    registerWorkers: async () => [await registerScanWorker(deps.boss, loggedJob("alerts_scan", scanJob, (r) => r.alertsCreated > 0, deps.logger))],
     raiseExamEvent: createRaiseExamEventUseCase(alertsDeps),
     raiseBookingEvent: createRaiseBookingEventUseCase(alertsDeps),
   };

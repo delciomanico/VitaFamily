@@ -9,6 +9,7 @@ import type { Kysely } from "kysely";
 import type PgBoss from "pg-boss";
 import type { Clock } from "../../platform/clock/index.js";
 import type { Database } from "../../platform/db/index.js";
+import { loggedJob, type JobLogger } from "../../platform/logger/job.js";
 import { withTransaction } from "../../platform/db/index.js";
 import type { UsersModule } from "../users/index.js";
 import { createAddPushSubscriptionUseCase } from "./application/add-push-subscription.js";
@@ -86,6 +87,8 @@ export interface NotificationsWorkerModuleDeps {
   mailer: Mailer;
   pushSender: PushSender;
   boss: PgBoss;
+  /** Registos do worker: contagens de cada envio com atividade e falhas do job (que de outra forma não se veem). */
+  logger?: JobLogger;
 }
 
 export interface NotificationsWorkerModule {
@@ -103,7 +106,7 @@ export function createNotificationsWorkerModule(deps: NotificationsWorkerModuleD
   const sendJob = createSendJobUseCase(notificationsDeps);
 
   return {
-    registerWorkers: async () => [await registerSendWorker(deps.boss, sendJob)],
+    registerWorkers: async () => [await registerSendWorker(deps.boss, loggedJob("notifications_send", sendJob, (r) => r.sent + r.skipped + r.retried + r.failedTerminal > 0, deps.logger))],
     isTypeEnabled: createIsTypeEnabledUseCase(notificationsDeps),
     enqueueForAlert: createEnqueueForAlertUseCase(notificationsDeps),
     skipPendingForAlert: createSkipPendingForAlertUseCase(notificationsDeps),
