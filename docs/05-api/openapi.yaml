@@ -7920,6 +7920,34 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /ai/usage:
+    get:
+      tags: [AiAssistant]
+      operationId: getAiUsage
+      summary: "Quantas análises de IA o utilizador ainda pode pedir."
+      description: "Autorização: AUTH (só os contadores do próprio utilizador). BR-AI-13. Janelas deslizantes de 1 h e 24 h dos limites de createAiSession; ler não gasta nenhum pedido. Não inclui as quotas do fornecedor de IA, que o servidor não vê. 60/minuto. AI_ASSISTANT_ENABLED=false ⇒ 404. Cache-Control: no-store; sem auditoria."
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiUsage"
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /ai/guardrails:
     get:
       tags: [AiAssistant]
@@ -15539,6 +15567,19 @@ components:
       properties:
         sessionToken: { type: string }
         outcome: { type: string, enum: [COMPLETED, BLOCKED, ALARM, FAILED] }
+    AiUsageWindow:
+      type: object
+      required: [limit, remaining, retryAfterSeconds]
+      properties:
+        limit: { type: integer, example: 100 }
+        remaining: { type: integer, minimum: 0 }
+        retryAfterSeconds: { type: integer, minimum: 0, description: "0 enquanto houver pedidos; esgotado, segundos até libertar o próximo." }
+    AiUsage:
+      type: object
+      required: [hourly, daily]
+      properties:
+        hourly: { $ref: "#/components/schemas/AiUsageWindow" }
+        daily: { $ref: "#/components/schemas/AiUsageWindow" }
     AiGuardrailPattern:
       type: object
       required: [id, pattern, flags]

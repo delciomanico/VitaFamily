@@ -40,6 +40,13 @@ export function createAiAssistantRouter(consents: AiConsents, sessions: AiSessio
   );
 
   router.get(
+    "/ai/usage",
+    asyncHandler(async (_req, res) => {
+      res.set("Cache-Control", "no-store").json(await sessions.getUsage(requireActor()));
+    }),
+  );
+
+  router.get(
     `${BASE}/consents`,
     asyncHandler(async (req, res) => {
       const { familyId, memberId } = ids(req);

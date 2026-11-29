@@ -2,7 +2,7 @@ import { apiFetch, hasApiBackend } from '@/lib/apiClient'
 import { isAppError } from '@/lib/errors'
 import { listManagedMembers } from '@/mocks/handlers/family'
 import * as mock from '@/mocks/handlers/ai'
-import type { AiConsent, AiGuardrails, AiOutcome, AiProviderId, AiSession, AiSessionInput } from '@/types/ai'
+import type { AiConsent, AiGuardrails, AiOutcome, AiProviderId, AiSession, AiSessionInput, AiUsage } from '@/types/ai'
 
 /**
  * Assistente de IA (M18, ADR-039): só a parte do SERVIDOR (guardrails, consentimentos, sessão com contexto minimizado, desfecho). A chamada ao
@@ -13,6 +13,7 @@ const base = (familyId: string, memberId: string) => `/families/${encodeURICompo
 
 const apiImpl = {
   getGuardrails: () => apiFetch<AiGuardrails>('/ai/guardrails'),
+  getUsage: () => apiFetch<AiUsage>('/ai/usage'),
   listConsents: (familyId: string, memberId: string) => apiFetch<AiConsent[]>(`${base(familyId, memberId)}/consents`),
   grantConsent: (familyId: string, memberId: string, provider: AiProviderId, consentVersion: string) =>
     apiFetch<AiConsent>(`${base(familyId, memberId)}/consents/${provider}`, { method: 'PUT', body: { consentVersion } }),
@@ -24,6 +25,7 @@ const apiImpl = {
 
 const mockImpl: typeof apiImpl = {
   getGuardrails: mock.getGuardrails,
+  getUsage: mock.getUsage,
   listConsents: (_f, memberId) => mock.listConsents(memberId),
   grantConsent: (_f, memberId, provider, version) => mock.grantConsent(memberId, provider, version),
   revokeConsent: (_f, memberId, provider) => mock.revokeConsent(memberId, provider),

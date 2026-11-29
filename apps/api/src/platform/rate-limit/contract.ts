@@ -45,6 +45,18 @@ export function runRateLimiterContract(name: string, make: (namespace: string) =
       expect(peeked.retryAfterMs).toBeGreaterThan(0);
     });
 
+    it("remaining: desce a cada consume, o peek só lê e esgotado dá 0", async () => {
+      const limiter = make("contract-m");
+      const rule = { max: 3, windowMs: 5_000 };
+      expect((await limiter.peek(key("u1"), rule)).remaining).toBe(3);
+      expect((await limiter.consume(key("u1"), rule)).remaining).toBe(2);
+      expect((await limiter.peek(key("u1"), rule)).remaining).toBe(2);
+      expect((await limiter.consume(key("u1"), rule)).remaining).toBe(1);
+      expect((await limiter.consume(key("u1"), rule)).remaining).toBe(0);
+      expect((await limiter.consume(key("u1"), rule)).remaining).toBe(0);
+      expect((await limiter.peek(key("u1"), rule)).remaining).toBe(0);
+    });
+
     it("reset apaga o contador e este recomeça", async () => {
       const limiter = make("contract-r");
       const rule = { max: 2, windowMs: 5_000 };

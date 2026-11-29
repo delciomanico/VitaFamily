@@ -7,7 +7,7 @@ import { RateLimitStoreError, type RateLimitDecision, type RateLimitRule, type R
 
 /**
  * KEYS[1] = chave; ARGV = max, windowMs, nonce, modo ("consume"|"peek").
- * Devolve {permitido(1/0), retryAfterMs}. Toda a chave com ZADD recebe PEXPIRE = janela (TTL).
+ * Devolve {permitido(1/0), retryAfterMs, restantes}. Toda a chave com ZADD recebe PEXPIRE = janela (TTL).
  */
 export const SLIDING_WINDOW_LUA = `
 local t = redis.call('TIME')
@@ -20,13 +20,14 @@ if count < max then
   if ARGV[4] == 'consume' then
     redis.call('ZADD', KEYS[1], now, now .. ':' .. ARGV[3])
     redis.call('PEXPIRE', KEYS[1], window)
+    count = count + 1
   end
-  return {1, 0}
+  return {1, 0, max - count}
 end
 local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
 local retry = tonumber(oldest[2]) + window - now
 if retry < 0 then retry = 0 end
-return {0, retry}
+return {0, retry, 0}
 `;
 
 export interface RedisRateLimitStoreOptions {
@@ -40,7 +41,7 @@ export interface RedisRateLimitStoreOptions {
   breakerOpenMs?: number;
 }
 
-type ScriptRunner = (key: string, max: number, windowMs: number, nonce: string, mode: string) => Promise<[number, number]>;
+type ScriptRunner = (key: string, max: number, windowMs: number, nonce: string, mode: string) => Promise<[number, number, number]>;
 
 export class RedisRateLimitStore implements RateLimitStore {
   private readonly redis: Redis;
@@ -126,9 +127,9 @@ export class RedisRateLimitStore implements RateLimitStore {
       throw new RateLimitStoreError("disjuntor aberto");
     }
     try {
-      const [allowed, retryAfterMs] = await this.run(fullKey, rule.max, rule.windowMs, randomUUID(), mode);
+      const [allowed, retryAfterMs, remaining] = await this.run(fullKey, rule.max, rule.windowMs, randomUUID(), mode);
       this.breaker.onSuccess();
-      return { allowed: allowed === 1, retryAfterMs };
+      return { allowed: allowed === 1, retryAfterMs, remaining };
     } catch (error) {
       this.breaker.onFailure();
       throw new RateLimitStoreError("falha do suporte de contadores", { cause: error });

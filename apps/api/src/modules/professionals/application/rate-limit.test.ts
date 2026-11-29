@@ -37,8 +37,8 @@ describe("professionals: limitador em falha e 429", () => {
 
   it.each(cases)("%s: 429 (RATE_LIMITED) quando o limitador recusa", async (_name, call) => {
     const rateLimiter: RateLimiter = {
-      consume: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000 }),
-      peek: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000 }),
+      consume: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000, remaining: 0 }),
+      peek: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000, remaining: 0 }),
       reset: () => Promise.resolve(),
     };
     await expect(call({ rateLimiter } as unknown as Deps)).rejects.toMatchObject({ code: "RATE_LIMITED" });

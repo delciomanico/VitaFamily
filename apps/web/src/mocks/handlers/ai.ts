@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 import guardrailsFixture from '@/lib/ai/fixtures/guardrails.json'
-import type { AiConsent, AiContext, AiGuardrails, AiOutcome, AiProviderId, AiSession, AiSessionInput } from '@/types/ai'
+import type { AiConsent, AiContext, AiGuardrails, AiOutcome, AiProviderId, AiSession, AiSessionInput, AiUsage, AiUsageWindow } from '@/types/ai'
 
 /* Backend simulado do assistente (M18): consentimentos em memória, guardrails do fixture partilhado e contexto de demonstração minimizado. */
 
@@ -10,7 +10,20 @@ const consents = new Map<string, AiConsent>()
 const outcomes: Array<{ memberId: string; outcome: AiOutcome }> = []
 const key = (memberId: string, provider: AiProviderId) => `${memberId}:${provider}`
 
+/** Instantes das sessões pedidas (os mesmos limites do servidor, BR-AI-13). */
+const sessionTimes: number[] = []
+
+function usageWindow(limit: number, windowMs: number): AiUsageWindow {
+  const now = Date.now()
+  const recent = sessionTimes.filter((at) => at > now - windowMs)
+  const remaining = Math.max(0, limit - recent.length)
+  return { limit, remaining, retryAfterSeconds: remaining > 0 ? 0 : Math.max(1, Math.ceil(((recent[0] ?? now) + windowMs - now) / 1000)) }
+}
+
+export const getUsage = (): Promise<AiUsage> => Promise.resolve({ hourly: usageWindow(20, 3_600_000), daily: usageWindow(100, 86_400_000) })
+
 export function resetAiMock(): void {
+  sessionTimes.length = 0
   consents.clear()
   outcomes.length = 0
 }
@@ -50,6 +63,7 @@ export function createSession(memberId: string, input: AiSessionInput): Promise<
           counts: { 'exams.COMPLETED': 2 },
         }
       : { ageBand: '40-64', ...(input.includeContext ? { conditions: ['Asma'] } : {}) }
+  sessionTimes.push(Date.now())
   return Promise.resolve({ sessionToken: `demo.${Math.random().toString(36).slice(2)}`, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), guardrailsVersion: mockGuardrails.version, context })
 }
 

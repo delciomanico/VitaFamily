@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AiAnswerView } from '@/components/assistant/AiAnswerView'
+import { AiUsageNote } from '@/components/assistant/AiUsageNote'
 import { CancelGoogleSignIn } from '@/components/assistant/CancelGoogleSignIn'
 import { Page } from '@/components/layout/Page'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -32,6 +33,7 @@ export function SymptomsPage() {
   const [includeContext, setIncludeContext] = useState(false)
   const [provider, setProvider] = useState<AiProviderId | null>(null)
   const [busy, setBusy] = useState(false)
+  const [runs, setRuns] = useState(0)
   const [result, setResult] = useState<{ value: AiResult; disclaimer: string } | null>(null)
 
   const members = useAsync(() => (enabled ? aiService.eligibleMembers(familyId, userId) : Promise.resolve([])), [enabled, familyId, userId])
@@ -52,6 +54,7 @@ export function SymptomsPage() {
       setResult({ value, disclaimer })
     } finally {
       setBusy(false)
+      setRuns((n) => n + 1)
     }
   }
 
@@ -107,6 +110,7 @@ export function SymptomsPage() {
           <Button size="xl" fullWidth loading={busy} disabled={text.trim().length < 3} onClick={() => void analyse()}>
             Analisar
           </Button>
+          <AiUsageNote refreshKey={runs} />
 
           {busy && <LoadingState rows={2} label="A pensar…" />}
           <CancelGoogleSignIn />

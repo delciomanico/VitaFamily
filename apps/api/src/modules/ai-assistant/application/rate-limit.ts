@@ -16,6 +16,27 @@ export const AI_RATE_LIMITS = {
 
 export type AiLimit = keyof typeof AI_RATE_LIMITS;
 
+export interface AiUsageWindow {
+  limit: number;
+  remaining: number;
+  /** 0 enquanto houver pedidos; esgotado, segundos até libertar o próximo. */
+  retryAfterSeconds: number;
+}
+
+export interface AiUsage {
+  hourly: AiUsageWindow;
+  daily: AiUsageWindow;
+}
+
+/** Quanto resta ao utilizador (janelas deslizantes de 1 h e 24 h). Só lê: não gasta nenhum pedido. */
+export async function readAiUsage(limiter: RateLimiter, subject: string): Promise<AiUsage> {
+  const window = async (rule: AiLimit): Promise<AiUsageWindow> => {
+    const decision = await limiter.peek({ rule, subject }, AI_RATE_LIMITS[rule]);
+    return { limit: AI_RATE_LIMITS[rule].max, remaining: decision.remaining, retryAfterSeconds: decision.allowed ? 0 : Math.max(1, Math.ceil(decision.retryAfterMs / 1000)) };
+  };
+  return { hourly: await window("session-hour"), daily: await window("session-day") };
+}
+
 export async function enforceAiRate(limiter: RateLimiter, rule: AiLimit, subject: string): Promise<void> {
   const decision = await limiter.consume({ rule, subject }, AI_RATE_LIMITS[rule]);
   if (!decision.allowed) throw new RateLimitedError(Math.max(1, decision.retryAfterMs));

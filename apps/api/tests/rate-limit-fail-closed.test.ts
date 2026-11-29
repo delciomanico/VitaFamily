@@ -47,8 +47,8 @@ const cases: [string, (limiter: RateLimiter) => Promise<unknown>][] = [
 ];
 
 const denying: RateLimiter = {
-  consume: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000 }),
-  peek: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000 }),
+  consume: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000, remaining: 0 }),
+  peek: () => Promise.resolve({ allowed: false, retryAfterMs: 1_000, remaining: 0 }),
   reset: () => Promise.resolve(),
 };
 

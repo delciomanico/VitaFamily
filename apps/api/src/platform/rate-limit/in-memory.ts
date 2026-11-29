@@ -32,13 +32,13 @@ export class InMemoryRateLimitStore implements RateLimitStore {
     const timestamps = (this.hits.get(fullKey)?.timestamps ?? []).filter((t) => t > now - rule.windowMs);
     if (timestamps.length >= rule.max) {
       this.hits.set(fullKey, { timestamps, windowMs: rule.windowMs });
-      return { allowed: false, retryAfterMs: Math.max(0, (timestamps[0] ?? now) + rule.windowMs - now) };
+      return { allowed: false, retryAfterMs: Math.max(0, (timestamps[0] ?? now) + rule.windowMs - now), remaining: 0 };
     }
     if (record) {
       timestamps.push(now);
       this.hits.set(fullKey, { timestamps, windowMs: rule.windowMs });
     }
-    return { allowed: true, retryAfterMs: 0 };
+    return { allowed: true, retryAfterMs: 0, remaining: rule.max - timestamps.length };
   }
 
   private sweep(now: number): void {

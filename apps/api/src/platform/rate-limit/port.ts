@@ -10,6 +10,8 @@ export interface RateLimitRule {
 export interface RateLimitDecision {
   allowed: boolean;
   retryAfterMs: number;
+  /** Pedidos que ainda cabem na janela (depois deste, em `consume`). */
+  remaining: number;
 }
 
 /** O que acontece quando o suporte (Redis) falha. `CLOSED` por omissão: nunca se deixa passar (ADR-038 §5). */

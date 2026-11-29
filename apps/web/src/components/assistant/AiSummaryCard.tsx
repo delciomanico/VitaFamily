@@ -12,6 +12,7 @@ import { paths } from '@/routes/paths'
 import { aiService } from '@/services/ai.service'
 import type { AiProviderId, AiResult } from '@/types/ai'
 import { AiAnswerView } from './AiAnswerView'
+import { AiUsageNote } from './AiUsageNote'
 import { CancelGoogleSignIn } from './CancelGoogleSignIn'
 
 interface Props {
@@ -29,6 +30,7 @@ export function AiSummaryCard({ memberId, range }: Props) {
   const familyId = family?.id ?? ''
   const userId = user?.id ?? ''
   const [busy, setBusy] = useState(false)
+  const [runs, setRuns] = useState(0)
   const [result, setResult] = useState<{ value: AiResult; disclaimer: string } | null>(null)
 
   const eligible = useAsync(() => (enabled ? aiService.eligibleMembers(familyId, userId) : Promise.resolve([])), [enabled, familyId, userId])
@@ -46,6 +48,7 @@ export function AiSummaryCard({ memberId, range }: Props) {
       setResult({ value, disclaimer: value.kind === 'ANSWER' ? value.disclaimer : '' })
     } finally {
       setBusy(false)
+      setRuns((n) => n + 1)
     }
   }
 
@@ -69,6 +72,7 @@ export function AiSummaryCard({ memberId, range }: Props) {
             </Button>
           ))}
           <p className="text-sm text-muted">Os números (sem nomes) saem deste aparelho para o fornecedor escolhido.</p>
+          <AiUsageNote refreshKey={runs} />
         </div>
       )}
       {busy && <LoadingState rows={2} label="A pensar…" />}

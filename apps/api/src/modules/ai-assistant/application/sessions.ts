@@ -4,7 +4,7 @@ import { ConflictError, DomainError, ForbiddenError, NotFoundError, ValidationEr
 import { auditContextFields } from "../../audit/index.js";
 import { ageBandOf, buildGuardrails, buildSummaryContext, buildSymptomsContext, isAdult, GUARDRAILS_VERSION, type AiContext, type Guardrails } from "../domain/index.js";
 import { parseProvider } from "./consents.js";
-import { enforceAiRate } from "./rate-limit.js";
+import { enforceAiRate, readAiUsage, type AiUsage } from "./rate-limit.js";
 import type { ActorIdentity, AiAssistantDeps, AiOutcome, AiSessionKind, RequestContext } from "./ports.js";
 
 export const SESSION_TTL_MS = 15 * 60_000;
@@ -43,6 +43,12 @@ export function createAiSessions<Trx>(deps: AiAssistantDeps<Trx>) {
     /** UC-AI-05: guardrails vigentes (a lista de especialidades lê-se do catálogo no momento). */
     async getGuardrails(): Promise<Guardrails> {
       return buildGuardrails(await deps.specialties.listAllowed());
+    },
+
+    /** Pedidos que o próprio utilizador ainda pode fazer (BR-AI-13). */
+    async getUsage(actor: ActorIdentity): Promise<AiUsage> {
+      await enforceAiRate(deps.rateLimiter, "read", actor.userId);
+      return readAiUsage(deps.rateLimiter, actor.userId);
     },
 
     async createSession(actor: ActorIdentity, familyId: string, memberId: string, input: CreateSessionInput, context: RequestContext): Promise<AiSessionView> {

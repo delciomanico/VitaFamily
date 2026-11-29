@@ -1708,6 +1708,13 @@ As rotas `/clinic-portal/*` usam um **token distinto** do de User: `Authorizatio
 - **ERRORS:** `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND` (token inválido/expirado/alheio), `VALIDATION_ERROR`, `RATE_LIMITED`
 - **BUSINESS RULES:** BR-AI-12. Idempotente por `sessionToken`; auditoria `AI_SESSION_OUTCOME` (só o enum).
 
+### `GET /ai/usage`  — getAiUsage
+- **AUTHORIZATION:** AUTH (só os contadores do próprio utilizador)
+- **DESCRIPTION:** Análises que o utilizador ainda pode pedir nas janelas deslizantes de 1 h e 24 h. Ler não gasta nenhum pedido. As quotas do fornecedor de IA não entram: o servidor não as vê.
+- **RESPONSE:** `200` `AiUsage` (`hourly` e `daily`: `limit`, `remaining`, `retryAfterSeconds`)
+- **ERRORS:** `UNAUTHENTICATED`, `NOT_FOUND` (flag desligada), `RATE_LIMITED`
+- **BUSINESS RULES:** BR-AI-13. 60/minuto; `Cache-Control: no-store`; sem auditoria.
+
 ### `GET /ai/guardrails`  — getAiGuardrails
 - **AUTHORIZATION:** AUTH (User autenticado)
 - **DESCRIPTION:** *Guardrails* versionados: `systemInstruction`, `blockPatterns`, `alarmPatterns`, `allowedSpecialties` (HEALTH do catálogo), `urgencyMessage`, `disclaimer`, `responseSchema`.

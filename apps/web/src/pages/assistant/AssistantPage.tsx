@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { ChevronRight, MessageCircleHeart, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ConfirmSheet, Sheet } from '@/components/app/Sheet'
+import { AiUsageNote } from '@/components/assistant/AiUsageNote'
 import { ConnectSheet } from '@/components/assistant/ConnectSheet'
 import { Page } from '@/components/layout/Page'
 import { Avatar } from '@/components/ui/Avatar'
@@ -122,6 +123,8 @@ export function AssistantPage() {
               </ul>
             )}
           </section>
+
+          <AiUsageNote />
 
           <section className="flex flex-col gap-3">
             <ButtonLink to={`${paths.assistantSymptoms}?membro=${member.id}`} size="xl" fullWidth icon={<MessageCircleHeart className="size-5" aria-hidden />} aria-disabled={connectedCount === 0}>

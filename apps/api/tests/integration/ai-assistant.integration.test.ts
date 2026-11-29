@@ -242,6 +242,27 @@ describe("sessões (UC-AI-02/03, BR-AI-10/12/13)", () => {
     expect((await session(w.adult, w.fam, w.adultMember)).body.code).toBe("AI_CONSENT_REQUIRED");
   });
 
+  it("GET /ai/usage: mostra o que resta ao próprio utilizador e ler não gasta pedidos", async () => {
+    const w = await world();
+    const usage = (u: SummaryUser) => request(s.h.app).get(`${API}/ai/usage`).set(auth(u));
+    const before = await usage(w.adult);
+    expect(before.status).toBe(200);
+    expect(before.headers["cache-control"]).toBe("no-store");
+    expect(before.body).toEqual({ hourly: { limit: 20, remaining: 20, retryAfterSeconds: 0 }, daily: { limit: 100, remaining: 100, retryAfterSeconds: 0 } });
+    expect((await usage(w.adult)).body).toEqual(before.body);
+    expect((await put(w.adult, w.fam, w.adultMember)).status).toBe(200);
+    expect((await session(w.adult, w.fam, w.adultMember)).status).toBe(201);
+    const after = (await usage(w.adult)).body;
+    expect([after.hourly.remaining, after.daily.remaining]).toEqual([19, 99]);
+    expect((await usage(w.other)).body.daily.remaining).toBe(100);
+    for (let n = 1; n < 20; n++) await session(w.adult, w.fam, w.adultMember);
+    const empty = (await usage(w.adult)).body;
+    expect(empty.hourly.remaining).toBe(0);
+    expect(empty.hourly.retryAfterSeconds).toBeGreaterThan(0);
+    expect(empty.daily.remaining).toBe(80);
+    expect((await request(s.h.app).get(`${API}/ai/usage`)).status).toBe(401);
+  });
+
   it("limite de 20 sessões por hora por utilizador ⇒ 429 com Retry-After", async () => {
     const w = await world();
     await put(w.adult, w.fam, w.adultMember);

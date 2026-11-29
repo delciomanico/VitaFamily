@@ -47,6 +47,18 @@ export interface AiSession {
   context: AiContext
 }
 
+/** `GET /ai/usage`: o que o utilizador ainda pode pedir (janelas deslizantes de 1 h e 24 h). */
+export interface AiUsageWindow {
+  limit: number
+  remaining: number
+  retryAfterSeconds: number
+}
+
+export interface AiUsage {
+  hourly: AiUsageWindow
+  daily: AiUsageWindow
+}
+
 export interface AiSessionInput {
   provider: AiProviderId
   kind: AiKind
