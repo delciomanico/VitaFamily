@@ -41,9 +41,11 @@ export const PROVIDERS: ProviderInfo[] = [
 export const providerLabel = (id: AiProviderId): string => PROVIDERS.find((p) => p.id === id)?.label ?? id
 
 /** Modelos por omissão (configuráveis aqui; confirmar disponibilidade na conta do utilizador, OP-133). */
-const MODELS = { CLAUDE: 'claude-haiku-5-5', OPENAI: 'gpt-4o-mini', GEMINI: 'gemini-flash-latest' } as const
-/** Se o modelo principal do Gemini continuar sobrecarregado (503), tenta-se o modelo leve. */
-const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'
+const MODELS = { CLAUDE: 'claude-haiku-5-5', OPENAI: 'gpt-4o-mini', GEMINI: 'gemini-flash-lite-latest' } as const
+/** O modelo leve é o principal (mais rápido, quota maior); com limite atingido ou ocupado, tenta-se este, que tem quota própria. */
+const GEMINI_FALLBACK_MODEL = 'gemini-flash-latest'
+/** Limite atingido ou fornecedor ocupado. */
+const BUSY_STATUSES = [429, 500, 502, 503, 504]
 const MAX_TOKENS = 1400
 /** Nos modelos Gemini atuais o «raciocínio» conta para o limite de saída: com 1400 a resposta podia vir cortada ou vazia. */
 const GEMINI_MAX_TOKENS = 8192
@@ -52,11 +54,11 @@ export const PROVIDER_TIMEOUT_MS = 45_000
 
 function failureFor(status: number): ProviderFailure {
   if (status === 401 || status === 403) return 'AUTH'
-  if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) return 'QUOTA' // limite ou fornecedor ocupado: tentar mais tarde
+  if (BUSY_STATUSES.includes(status)) return 'QUOTA' // limite ou fornecedor ocupado: tentar mais tarde
   return 'FAILED'
 }
 
-async function post(url: string, headers: Record<string, string>, body: unknown, signal?: AbortSignal, retried = false): Promise<unknown> {
+async function post(url: string, headers: Record<string, string>, body: unknown, signal?: AbortSignal, retry = true): Promise<unknown> {
   let response: Response
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), PROVIDER_TIMEOUT_MS)
@@ -71,10 +73,10 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)
   }
-  // Fornecedor temporariamente sobrecarregado (ex.: Gemini 503): uma segunda tentativa curta antes de desistir.
-  if (!retried && [500, 502, 503, 504].includes(response.status)) {
+  // Fornecedor temporariamente sobrecarregado: uma segunda tentativa curta antes de desistir (o Gemini passa antes a outro modelo).
+  if (retry && [500, 502, 503, 504].includes(response.status)) {
     await new Promise((resolve) => setTimeout(resolve, 1500))
-    return post(url, headers, body, signal, true)
+    return post(url, headers, body, signal, false)
   }
   if (!response.ok) throw new ProviderError(failureFor(response.status), response.status)
   try {
@@ -110,16 +112,35 @@ const adapters: Record<AiProviderId, Adapter> = {
     return text(data.choices?.[0]?.message?.content)
   },
   GEMINI: async (credential, { system, user }, signal) => {
-    const generate = (model: string) =>
-      post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { Authorization: `Bearer ${secret(credential)}` },
-        { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: GEMINI_MAX_TOKENS } },
-        signal,
-      )
-    const data = (await generate(MODELS.GEMINI).catch((error: unknown) => {
-      if (error instanceof ProviderError && error.status === 503) return generate(GEMINI_FALLBACK_MODEL)
-      throw error
+    const generate = async (model: string) => {
+      const call = (thinking: boolean) =>
+        post(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          { Authorization: `Bearer ${secret(credential)}` },
+          {
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: 'user', parts: [{ text: user }] }],
+            // «Raciocínio» no nível baixo: as respostas chegam bastante mais depressa.
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: GEMINI_MAX_TOKENS, ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+          },
+          signal,
+          false,
+        )
+      try {
+        return await call(true)
+      } catch (error) {
+        // Um modelo que não aceite este parâmetro responde 400: repete-se sem ele.
+        if (error instanceof ProviderError && error.status === 400) return call(false)
+        throw error
+      }
+    }
+    const isBusy = (error: unknown): error is ProviderError => error instanceof ProviderError && error.status !== undefined && BUSY_STATUSES.includes(error.status)
+    const data = (await generate(MODELS.GEMINI).catch(async (first: unknown) => {
+      if (!isBusy(first)) throw first
+      // Sem repetir o mesmo modelo: passa logo ao outro. Se também falhar, o «limite atingido» (429) é a informação que prevalece.
+      return generate(GEMINI_FALLBACK_MODEL).catch((second: unknown) => {
+        throw first.status !== 429 && isBusy(second) ? second : first
+      })
     })) as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }> }
     return text(data.candidates?.[0]?.content?.parts?.[0]?.text)
   },

@@ -18,7 +18,8 @@ const MESSAGES = {
   noCredential: 'Ligue primeiro o assistente a um fornecedor.',
   consent: 'Ative o assistente e aceite o consentimento para continuar.',
   auth: 'O fornecedor recusou a ligação. Confirme a chave ou volte a entrar com a Google.',
-  quota: 'O fornecedor está ocupado ou atingiu o limite de pedidos. Tente daqui a pouco.',
+  quota: 'A IA escolhida atingiu o limite de pedidos. Tente mais tarde ou use outra IA.',
+  busy: 'A IA escolhida está ocupada. Tente daqui a pouco.',
   network: 'Não foi possível contactar o fornecedor. Verifique a ligação.',
   rate: 'Fez muitos pedidos seguidos. Espere um pouco e tente de novo.',
   guardrails: 'Não foi possível preparar o assistente. Tente mais tarde.',
@@ -115,7 +116,7 @@ export async function runAssistant(input: RunInput): Promise<AiResult> {
     report(input.familyId, input.memberId, session, 'FAILED')
     const failure = err instanceof ProviderError ? err.failure : 'FAILED'
     if (failure === 'AUTH') return error('AUTH', MESSAGES.auth)
-    if (failure === 'QUOTA') return error('QUOTA', MESSAGES.quota)
+    if (failure === 'QUOTA') return error('QUOTA', err instanceof ProviderError && err.status === 429 ? MESSAGES.quota : MESSAGES.busy)
     if (failure === 'NETWORK') return error('NETWORK', MESSAGES.network)
     return error('FAILED', MESSAGES.failed)
   }

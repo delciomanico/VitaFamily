@@ -70,27 +70,56 @@ describe('adaptadores dos fornecedores (chamada direta do dispositivo, BR-AI-01)
     expect(String((error as Error).message)).not.toContain('sensíveis')
   })
 
-  it('HTTP 503 ⇒ uma nova tentativa e, se persistir, QUOTA («ocupado»)', async () => {
+  it('Claude com 503 ⇒ uma nova tentativa e, se persistir, QUOTA («ocupado»)', async () => {
     vi.useFakeTimers()
-    for (let i = 0; i < 4; i++) reply({ error: {} }, 503) // modelo principal e modelo leve, duas tentativas cada
-    const pending = callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST).catch((e: unknown) => e)
-    await vi.advanceTimersByTimeAsync(4000)
+    reply({ error: {} }, 503)
+    reply({ error: {} }, 503)
+    const pending = callProvider('CLAUDE', { kind: 'apiKey', key: 'k' }, REQUEST).catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(2000)
     expect(await pending).toMatchObject({ failure: 'QUOTA', status: 503 })
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     vi.useRealTimers()
   })
 
-  it('Gemini sobrecarregado (503) ⇒ responde com o modelo leve', async () => {
-    vi.useFakeTimers()
-    reply({ error: {} }, 503)
-    reply({ error: {} }, 503)
-    reply({ candidates: [{ content: { parts: [{ text: '{"leve":1}' }] } }] })
-    const pending = callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST)
-    await vi.advanceTimersByTimeAsync(2000)
-    expect(await pending).toBe('{"leve":1}')
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('gemini-flash-latest')
-    expect(String(fetchMock.mock.calls[2]?.[0])).toContain('gemini-flash-lite-latest')
-    vi.useRealTimers()
+  const urlOf = (call: number) => String(fetchMock.mock.calls[call]?.[0])
+  const bodyOf = (call: number) => String((fetchMock.mock.calls[call]?.[1] as RequestInit).body)
+  const gemini = () => callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST)
+  const answer = { candidates: [{ content: { parts: [{ text: '{"r":1}' }] } }] }
+
+  it('Gemini: usa primeiro o modelo leve, com «raciocínio» baixo', async () => {
+    reply(answer)
+    await gemini()
+    expect(urlOf(0)).toContain('gemini-flash-lite-latest')
+    expect(bodyOf(0)).toContain('"thinkingLevel":"low"')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([429, 503])('Gemini com %i ⇒ passa logo ao outro modelo, sem repetir o mesmo', async (status) => {
+    reply({ error: {} }, status)
+    reply(answer)
+    expect(await gemini()).toBe('{"r":1}')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(urlOf(1)).toContain('/gemini-flash-latest:')
+  })
+
+  it.each([
+    [429, 503, 429],
+    [503, 429, 429],
+    [503, 500, 500],
+    [429, 404, 429],
+  ])('Gemini: os dois modelos falham (%i, %i) ⇒ só 2 pedidos e prevalece %i', async (first, second, expected) => {
+    reply({ error: {} }, first)
+    reply({ error: {} }, second)
+    await expect(gemini()).rejects.toMatchObject({ failure: 'QUOTA', status: expected })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('Gemini: modelo que recusa o nível de «raciocínio» (400) ⇒ repete sem o parâmetro', async () => {
+    reply({ error: {} }, 400)
+    reply(answer)
+    expect(await gemini()).toBe('{"r":1}')
+    expect(bodyOf(1)).not.toContain('thinkingConfig')
+    expect(urlOf(1)).toContain('gemini-flash-lite-latest')
   })
 
   it('fornecedor que nunca responde ⇒ desiste ao fim do tempo limite (QUOTA, «ocupado»)', async () => {
