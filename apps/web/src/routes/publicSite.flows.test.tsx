@@ -47,12 +47,18 @@ describe('site público (F0.2)', () => {
 
   it('as páginas públicas não expulsam quem tem sessão', async () => {
     window.sessionStorage.setItem('vf.session.userId', 'usr_monarca')
-    for (const path of ['/faq', '/contacto', '/termos', '/privacidade']) {
+    for (const path of ['/faq', '/contacto', '/termos', '/privacidade', '/eliminar-conta']) {
       const router = renderAt(path)
       await screen.findByRole('main')
       expect(router.state.location.pathname).toBe(path)
       cleanup()
     }
+  })
+
+  it('explica a qualquer visitante como eliminar a conta', async () => {
+    renderAt('/eliminar-conta')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Eliminar a conta Vita Family' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'geral@cassfrei.com' }).getAttribute('href')).toMatch(/^mailto:geral@cassfrei\.com/)
   })
 
   it('o pedido de acesso valida os campos e compõe o e-mail', async () => {

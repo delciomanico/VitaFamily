@@ -60,6 +60,7 @@ export const routes: RouteObject[] = [
       { path: paths.faq, ...page(() => import('@/pages/site/FaqPage'), 'FaqPage') },
       { path: paths.termsPublic, ...page(() => import('@/pages/site/LegalPages'), 'TermsPublicPage') },
       { path: paths.privacyPublic, ...page(() => import('@/pages/site/LegalPages'), 'PrivacyPublicPage') },
+      { path: paths.accountDeletion, ...page(() => import('@/pages/site/LegalPages'), 'AccountDeletionPage') },
     ],
   },
   {

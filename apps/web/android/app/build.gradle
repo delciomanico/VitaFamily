@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// Chave de envio da Play: fica fora do repositório; o caminho e a palavra-passe chegam por ambiente (build-aab.sh).
+def uploadKeystore = System.getenv('VITA_KEYSTORE')
+
 android {
     namespace = "com.cassfrei.vitafamily"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +19,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (uploadKeystore) {
+            upload {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv('VITA_KEYSTORE_PASSWORD')
+                keyAlias 'upload'
+                keyPassword System.getenv('VITA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKeystore) {
+                signingConfig signingConfigs.upload
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

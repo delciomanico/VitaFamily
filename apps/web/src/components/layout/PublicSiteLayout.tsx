@@ -129,6 +129,9 @@ export function SiteFrame({ children }: { children: ReactNode }) {
             <Link to={paths.privacyPublic} className="text-muted hover:text-foreground">
               Política de privacidade
             </Link>
+            <Link to={paths.accountDeletion} className="text-muted hover:text-foreground">
+              Eliminar conta
+            </Link>
           </nav>
         </div>
         <p className="border-t border-border px-4 py-4 text-center text-xs text-muted">

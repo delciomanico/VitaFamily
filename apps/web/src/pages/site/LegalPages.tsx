@@ -1,5 +1,5 @@
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { PrivacyContent, TermsContent } from './legal'
+import { AccountDeletionContent, PrivacyContent, TermsContent } from './legal'
 
 function LegalShell({ title, children }: { title: string; children: React.ReactNode }) {
   usePageTitle(title)
@@ -23,6 +23,14 @@ export function PrivacyPublicPage() {
   return (
     <LegalShell title="Política de privacidade">
       <PrivacyContent />
+    </LegalShell>
+  )
+}
+
+export function AccountDeletionPage() {
+  return (
+    <LegalShell title="Eliminar a conta Vita Family">
+      <AccountDeletionContent />
     </LegalShell>
   )
 }

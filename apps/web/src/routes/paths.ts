@@ -27,6 +27,7 @@ export const paths = {
   faq: '/faq',
   termsPublic: '/termos',
   privacyPublic: '/privacidade',
+  accountDeletion: '/eliminar-conta',
 
   setupFamily: '/setup/family',
   setupHealth: '/setup/health',

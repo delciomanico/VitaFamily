@@ -48,7 +48,7 @@
 | Informação (arts. 13–14) | Política de privacidade e termos versionados; aceitação registada (versão+data); reaceitação em mudança (B6). |
 | Acesso e portabilidade (arts. 15, 20) | Exportação JSON + documentos (FR-PRIV-05, N7, Q6); tutor pelo dependente. |
 | Retificação (art. 16) | Edição de todos os registos. |
-| Apagamento (art. 17) | Hard delete de conta/família/membro/recurso; backups ≤30 dias; auditoria anonimizada (D15, N6). |
+| Apagamento (art. 17) | Hard delete de conta/família/membro/recurso; backups ≤30 dias; auditoria anonimizada (D15, N6). Página pública `/eliminar-conta` explica como pedir (na app ou por e-mail, este também para profissionais), como exigem as lojas de apps. |
 | Limitação e oposição (arts. 18, 21) | Preferências de notificação; partilha por categoria; pedido de limitação via suporte `[processo operacional TBD]`. |
 | Retirada do consentimento (art. 7.º/3) | Eliminar conta/dados; retirar partilha. |
 | Decisões automatizadas (art. 22) | **Não existem** (sem diagnóstico, sem perfilagem). O assistente de IA (ADR-039) **não decide nada**: dá informação e orientação geral (sem diagnóstico, sem medicação), a decisão é do utilizador; não produz efeitos jurídicos nem afeta de forma significativa o titular, logo não é decisão automatizada na aceção do art. 22.º (a confirmar no parecer, OP-138). |

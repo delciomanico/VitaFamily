@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { TERMS_VERSION } from '@/services/auth.service'
-import { site } from '@/lib/site'
+import { mailto, site } from '@/lib/site'
 import { paths } from '@/routes/paths'
 
 /**
@@ -88,7 +88,11 @@ export function PrivacyContent() {
       <Block title="Os seus direitos">
         <p className="text-muted">
           Pode aceder, exportar, corrigir e apagar os seus dados, retirar consentimentos e eliminar a conta, nas
-          definições da app. Para outros pedidos, use o{' '}
+          definições da app (veja{' '}
+          <Link to={paths.accountDeletion} className="font-semibold text-primary hover:underline">
+            como eliminar a conta
+          </Link>
+          ). Para outros pedidos, use o{' '}
           <Link to={paths.contact} className="font-semibold text-primary hover:underline">
             contacto
           </Link>
@@ -99,6 +103,59 @@ export function PrivacyContent() {
         <p className="text-muted">
           Os dados da app não são usados para publicidade nem para decidir preço, subscrição ou cobertura de seguros.
         </p>
+      </Block>
+    </div>
+  )
+}
+
+/**
+ * Como pedir a eliminação da conta (página pública exigida pelas lojas de apps). Só afirma o que o sistema faz:
+ * UC-ACC-05, BR-ACC-06/07 e os prazos de docs/08-security/privacy.md.
+ */
+export function AccountDeletionContent() {
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-muted">
+        Pode pedir a eliminação da sua conta do {site.name}, serviço operado por {site.operator}.
+      </p>
+      <Block title="Na app (contas de família)">
+        <ol className="list-decimal pl-5 text-muted">
+          <li>Entre na sua conta.</li>
+          <li>Abra Perfil, depois Avisos e privacidade, depois Privacidade.</li>
+          <li>Se quiser guardar uma cópia, peça primeiro a exportação dos seus dados.</li>
+          <li>Toque em «Eliminar conta» e confirme com a sua palavra-passe.</li>
+        </ol>
+        <p className="text-muted">
+          Se for o único tutor de um dependente ou o único administrador de uma família com outros membros, tem de
+          passar essa função a outra pessoa primeiro. As contas de dependentes são eliminadas pelo tutor ou pelo
+          administrador da família.
+        </p>
+      </Block>
+      <Block title="Por e-mail">
+        <p className="text-muted">
+          Se não consegue entrar na app, ou se tem uma conta de profissional, escreva para{' '}
+          <a
+            href={mailto('Eliminar conta', 'Peço a eliminação da minha conta Vita Family.')}
+            className="font-semibold text-primary hover:underline"
+          >
+            {site.contactEmail}
+          </a>{' '}
+          a partir do endereço de e-mail da conta, com o assunto «Eliminar conta». Não envie palavras-passe nem dados
+          de saúde.
+        </p>
+      </Block>
+      <Block title="O que é apagado">
+        <p className="text-muted">
+          A conta, os seus dados de saúde, os seus documentos e o que é seu em cada família. Uma família em que é o
+          único membro também é eliminada. A eliminação é definitiva.
+        </p>
+      </Block>
+      <Block title="O que se mantém">
+        <ul className="list-disc pl-5 text-muted">
+          <li>Registos de auditoria, anonimizados, durante um máximo de 24 meses.</li>
+          <li>Cópias de segurança, que expiram no prazo máximo de 30 dias.</li>
+          <li>O que uma clínica registou nos seus próprios registos, pelos quais é responsável.</li>
+        </ul>
       </Block>
     </div>
   )
