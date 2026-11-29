@@ -5,6 +5,7 @@ import {
   Building2,
   DatabaseBackup,
   Flag,
+  KeyRound,
   Megaphone,
   MessageCircle,
   Power,
@@ -14,18 +15,16 @@ import {
   Tags,
   Users,
 } from 'lucide-react'
-import { ErrorState, FullScreenLoader } from '@/components/ui/states'
-import { useAuth } from '@/contexts/AuthContext'
-import { useAsync } from '@/hooks/useAsync'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { roleLabel } from '@/lib/platform'
 import { paths } from '@/routes/paths'
-import { adminPlatformService } from '@/services/adminPlatform.service'
 import type { AdminPermission } from '@/types/platform'
 import { AdminAccessContext } from './AdminAccess'
 import { PortalMobileHeader } from './PortalMobileHeader'
 import { PortalSidebar, portalMainClass, type PortalNavItem } from './PortalSidebar'
 
-type NavItem = PortalNavItem & { needs: AdminPermission }
+/** Sem `needs`: qualquer papel. */
+type NavItem = PortalNavItem & { needs?: AdminPermission }
 
 const sections: { title: string; items: NavItem[] }[] = [
   {
@@ -54,53 +53,44 @@ const sections: { title: string; items: NavItem[] }[] = [
       { to: paths.adminServices, label: 'Serviços', icon: Power, end: false, needs: 'settings' },
       { to: paths.adminAi, label: 'Modelos de IA', icon: Sparkles, end: false, needs: 'settings' },
       { to: paths.adminBackups, label: 'Backups', icon: DatabaseBackup, end: false, needs: 'backups' },
+      { to: paths.adminAccount, label: 'A minha conta', icon: KeyRound, end: false },
     ],
   },
 ]
 
 /**
- * Área de administração (`/admin/*`): navegação conforme o papel (ADR-040). Mesma sessão de `User` da app de família (ver
- * `admin.service.ts`), mas nunca mostra nada de família — a conta de administrador não tem uma.
+ * Área de administração (`/admin/*`): navegação conforme o papel (ADR-040). Sessão própria da conta de administrador (ADR-041);
+ * nunca mostra nada de família.
  */
 export function AdminShell() {
-  const { user, logout } = useAuth()
+  const { admin, logout } = useAdminAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { state, reload } = useAsync(() => adminPlatformService.me(user?.id ?? ''), [user?.id])
+  // `RequireAdmin` garante a sessão; ao sair, este ecrã desaparece com ela.
+  if (!admin) return null
 
-  if (state.status === 'loading') return <FullScreenLoader />
-  if (state.status === 'error') {
-    return (
-      <main className="mx-auto max-w-md p-6">
-        <ErrorState onRetry={reload} />
-      </main>
-    )
-  }
-
-  const me = state.data
-  const groups = sections.map((section) => ({ title: section.title, items: section.items.filter((item) => me.permissions.includes(item.needs)) }))
+  const groups = sections.map((section) => ({ title: section.title, items: section.items.filter((item) => !item.needs || admin.permissions.includes(item.needs)) }))
   const allowed = groups.flatMap((g) => g.items)
   const matches = (item: NavItem) => (item.end ? pathname.replace(/\/$/, '') === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`))
   // Endereço de uma área sem permissão (ou a entrada de quem não gere contas): leva à primeira área permitida.
   const redirect = allowed.some(matches) ? null : allowed[0]?.to
 
   function signOut() {
-    logout()
-    navigate(paths.login, { replace: true })
+    void logout().then(() => navigate(paths.backofficeLogin, { replace: true }))
   }
 
   return (
-    <AdminAccessContext.Provider value={me}>
+    <AdminAccessContext.Provider value={admin}>
       <div className="min-h-dvh">
         <PortalSidebar
           ariaLabel="Administração"
           title="Administração"
-          subtitle={roleLabel[me.role]}
-          email={user?.email}
+          subtitle={roleLabel[admin.role]}
+          email={admin.email}
           groups={groups}
           onSignOut={signOut}
         />
-        <PortalMobileHeader ariaLabel="Administração" title="Administração" subtitle={user?.email} groups={groups} onSignOut={signOut} />
+        <PortalMobileHeader ariaLabel="Administração" title="Administração" subtitle={admin.email} groups={groups} onSignOut={signOut} />
         <main id="conteudo" className={portalMainClass}>
           {redirect ? <Navigate to={redirect} replace /> : <Outlet />}
         </main>

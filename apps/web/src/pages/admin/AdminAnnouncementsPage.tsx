@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { EmptyState, ErrorState, FormError, LoadingState } from '@/components/ui/states'
 import { useToast } from '@/components/ui/Toast'
 import { useAdminAccess } from '@/components/layout/AdminAccess'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
 import { formatCount, formatWhen } from '@/lib/format'
@@ -64,7 +64,7 @@ function RecipientPicker({ selected, onChange }: { selected: AdminUser[]; onChan
 }
 
 function NewAnnouncementModal({ onClose, onSent }: { onClose: () => void; onSent: (recipients: number) => void }) {
-  const { user } = useAuth()
+  const { admin } = useAdminAuth()
   const { can } = useAdminAccess()
   const broadcast = can('broadcast')
   const [title, setTitle] = useState('')
@@ -90,7 +90,7 @@ function NewAnnouncementModal({ onClose, onSent }: { onClose: () => void; onSent
   async function send() {
     setSending(true)
     try {
-      const sent = await adminPlatformService.createAnnouncement(user?.id ?? '', {
+      const sent = await adminPlatformService.createAnnouncement(admin?.userId ?? '', {
         title: title.trim(),
         body: body.trim(),
         audience,

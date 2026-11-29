@@ -3,6 +3,9 @@ export type AdminRole = 'SUPER_ADMIN' | 'SUPPORT' | 'MODERATOR'
 export type AdminPermission = 'users' | 'support' | 'broadcast' | 'clinics' | 'professionals' | 'moderation' | 'admins' | 'settings' | 'backups'
 
 export interface AdminMe {
+  userId: string
+  email: string
+  name: string
   role: AdminRole
   permissions: AdminPermission[]
 }

@@ -2,16 +2,15 @@
 /*
  * Ponto-a-ponto dos serviços do profissional/admin do web contra a **API real** (MK1).
  * Só corre com `VITE_E2E_MAIL_LOG` (ficheiro onde um sumidouro SMTP guarda os e-mails), `VITE_E2E_ADMIN_EMAIL` e
- * `VITE_E2E_ADMIN_PASSWORD` (conta já promovida a Platform Admin) e `VITE_API_URL`; caso contrário é ignorado.
+ * `VITE_E2E_ADMIN_PASSWORD` (conta de administrador ativa, ADR-041) e `VITE_API_URL`; caso contrário é ignorado.
  * Ver docs/11-implementation/plan.md (MK1, ligação do web à API).
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { authService } from './auth.service'
+import { adminAuthService } from './adminAuth.service'
 import { professionalAdminService } from './professionalAdmin.service'
 import { PROFESSIONAL_TERMS_VERSION, professionalPortalService as portal } from './professionalPortal.service'
 import { setProfessionalAccessToken } from '@/lib/professionalApiClient'
-import { setAccessToken } from '@/lib/apiClient'
 import { AppError } from '@/lib/errors'
 
 const env = import.meta.env as Record<string, string | undefined>
@@ -28,7 +27,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input)
   // Respeita o caminho do cookie, como o browser: `professional_refresh_token` só em /professional-portal/auth.
   const cookies = [...jar.entries()]
-    .filter(([name]) => (name === 'professional_refresh_token' ? url.includes('/professional-portal/auth') : name === 'refresh_token' ? url.includes('/api/v1/auth') : true))
+    .filter(([name]) => (name === 'professional_refresh_token' ? url.includes('/professional-portal/auth') : name === 'refresh_token' ? url.includes('/api/v1/auth') : name === 'admin_refresh_token' ? url.includes('/admin-portal/auth') : true))
     .map(([name, value]) => `${name}=${value}`)
   if (cookies.length > 0) headers.set('Cookie', cookies.join('; '))
   const res = await realFetch(input, { ...init, headers })
@@ -69,7 +68,7 @@ describe.skipIf(!enabled)('portal do profissional + admin contra a API real', ()
   let offerId = ''
 
   it('admin: login e criação de especialidade no catálogo', async () => {
-    await authService.login({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD })
+    await adminAuthService.login(ADMIN_EMAIL, ADMIN_PASSWORD)
     const created = await professionalAdminService.createSpecialty({ name: `Clínica geral ${Date.now()}`, category: 'HEALTH' })
     specialtyId = created.id
     expect(created.active).toBe(true)
@@ -182,6 +181,6 @@ describe.skipIf(!enabled)('portal do profissional + admin contra a API real', ()
     expect((await portal.getMe()).email).toBe(email)
     await portal.logout()
     expect(await portal.restore()).toBeNull()
-    setAccessToken(null)
+    await adminAuthService.logout()
   })
 })

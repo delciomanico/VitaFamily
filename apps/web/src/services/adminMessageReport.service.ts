@@ -1,13 +1,14 @@
 import * as mock from '@/mocks/handlers/messageReports'
-import { apiFetch, hasApiBackend } from '@/lib/apiClient'
+import { adminApiFetch } from '@/lib/adminApiClient'
+import { hasApiBackend } from '@/lib/apiClient'
 import { nullsToUndefined } from '@/lib/professionalApiClient'
 import type { AdminMessageReportDetail, AdminMessageReportItem, MessageReportDecision, Page } from '@/types/marketplace'
 
 /**
- * Moderação de denúncias de mensagens (`/admin/message-reports*`, MK2, BR-MKT-44). Mesma sessão de `User`
- * com `platformRole`. O detalhe mostra só a mensagem denunciada e até 2 anteriores; a leitura é auditada.
+ * Moderação de denúncias de mensagens (`/admin/message-reports*`, MK2, BR-MKT-44). Sessão de administrador
+ * (ADR-041). O detalhe mostra só a mensagem denunciada e até 2 anteriores; a leitura é auditada.
  */
-const call = <T>(path: string, options?: { method?: string; body?: unknown }) => apiFetch<unknown>(`/admin/message-reports${path}`, options).then((data) => nullsToUndefined<T>(data))
+const call = <T>(path: string, options?: { method?: string; body?: unknown }) => adminApiFetch<unknown>(`/admin/message-reports${path}`, options).then((data) => nullsToUndefined<T>(data))
 
 const mockImpl = {
   list: (status?: 'OPEN' | 'DECIDED', cursor?: string): Promise<Page<AdminMessageReportItem>> => mock.adminListMessageReports({ status, cursor }),

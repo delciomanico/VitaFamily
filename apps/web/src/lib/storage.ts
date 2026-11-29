@@ -43,6 +43,14 @@ export const clinicSessionStore = {
   setAccountId: (clinicAccountId: string | null) => write(session, CLINIC_SESSION_KEY, clinicAccountId),
 }
 
+/** Sessão do backoffice (ADR-041), em chave própria. Só o id do backend simulado; na API real é o cookie `admin_refresh_token`. */
+const ADMIN_SESSION_KEY = 'vf.admin.session.userId'
+
+export const adminSessionStore = {
+  getUserId: () => read(session, ADMIN_SESSION_KEY),
+  setUserId: (userId: string | null) => write(session, ADMIN_SESSION_KEY, userId),
+}
+
 const LAST_LOGIN_KIND_KEY = 'vf.login.lastKind'
 
 export const preferences = {

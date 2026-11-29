@@ -1,5 +1,6 @@
 import * as mock from '@/mocks/handlers/professionalAdmin'
-import { apiFetch, apiFetchBlob, hasApiBackend } from '@/lib/apiClient'
+import { adminApiFetch, adminApiFetchBlob } from '@/lib/adminApiClient'
+import { hasApiBackend } from '@/lib/apiClient'
 import { nullsToUndefined } from '@/lib/professionalApiClient'
 import type {
   AdminProfessionalDetail,
@@ -13,8 +14,7 @@ import type {
 
 /**
  * Validação de profissionais e catálogo de especialidades (`/admin/professionals*`, `/admin/specialties*`,
- * MK1). Mesma sessão de `User` com `platformRole` da área `/admin`. Com `VITE_API_URL` usa a API real
- * (sessão de `User`, `apiClient`); sem ele, o backend simulado. O admin nunca lê `paymentInstructions`, ofertas, horários nem dados de saúde.
+ * MK1). Com `VITE_API_URL` usa a API real (sessão de administrador, ADR-041, `adminApiClient`); sem ele, o backend simulado. O admin nunca lê `paymentInstructions`, ofertas, horários nem dados de saúde.
  */
 const mockImpl = {
   list: (filters?: AdminProfessionalFilters): Promise<AdminProfessionalPage> => mock.adminListProfessionals(filters),
@@ -29,7 +29,7 @@ const mockImpl = {
 }
 
 const api = <T>(path: string, options?: { method?: string; body?: unknown }) =>
-  apiFetch<unknown>(`/admin${path}`, options).then((data) => nullsToUndefined<T>(data))
+  adminApiFetch<unknown>(`/admin${path}`, options).then((data) => nullsToUndefined<T>(data))
 
 const apiImpl: typeof mockImpl = {
   list(filters) {
@@ -48,7 +48,7 @@ const apiImpl: typeof mockImpl = {
   decide: (professionalId, input) =>
     api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/decisions`, { method: 'POST', body: input }),
   downloadCredential: (professionalId, credentialId) =>
-    apiFetchBlob(`/admin/professionals/${encodeURIComponent(professionalId)}/credentials/${encodeURIComponent(credentialId)}/file`),
+    adminApiFetchBlob(`/admin/professionals/${encodeURIComponent(professionalId)}/credentials/${encodeURIComponent(credentialId)}/file`),
   listSpecialties: () => api<AdminSpecialty[]>('/specialties'),
   createSpecialty: (input) => api<AdminSpecialty>('/specialties', { method: 'POST', body: input }),
   updateSpecialty: (specialtyId, patch) => api<AdminSpecialty>(`/specialties/${encodeURIComponent(specialtyId)}`, { method: 'PATCH', body: patch }),

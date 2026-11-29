@@ -30,8 +30,9 @@ function toUser({ id, email, name, birthDate, timezone, status, platformRole }: 
   return { id, email, name, birthDate, timezone, status, platformRole }
 }
 
+/** ADR-041: o login de família só vê contas de família (a de administrador é outra, mesmo com o mesmo e-mail). */
 function findByEmail(email: string) {
-  return db.users.find((u) => u.email === email.trim().toLowerCase())
+  return db.users.find((u) => u.platformRole === 'NONE' && u.email === email.trim().toLowerCase())
 }
 
 export function login({ email, password }: LoginInput) {
@@ -94,7 +95,7 @@ export function resetPassword(_email: string, _code: string, _newPassword: strin
 
 export function getUser(userId: string) {
   return respond(() => {
-    const record = db.users.find((u) => u.id === userId && u.status === 'ACTIVE')
+    const record = db.users.find((u) => u.id === userId && u.status === 'ACTIVE' && u.platformRole === 'NONE')
     return record ? toUser(record) : null
   })
 }

@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { ErrorState, FormError, LoadingState } from '@/components/ui/states'
 import { useToast } from '@/components/ui/Toast'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { errorMessage, isAppError } from '@/lib/errors'
 import { roleDescription, roleLabel } from '@/lib/platform'
@@ -19,25 +19,24 @@ import type { AdminAccount, AdminRole } from '@/types/platform'
 const roleOptions = (Object.keys(roleLabel) as AdminRole[]).map((value) => ({ value, label: roleLabel[value] }))
 
 function addErrorMessage(error: unknown): string {
-  if (isAppError(error, 'NOT_FOUND')) return 'Não há conta com esse e-mail. A pessoa tem de se registar primeiro.'
-  if (isAppError(error, 'CONFLICT')) {
-    return 'Não é possível: a conta já é de administrador, não está ativa ou pertence a uma família. Use uma conta dedicada.'
-  }
+  if (isAppError(error, 'CONFLICT')) return 'Esse e-mail já tem uma conta de administrador. Mude o papel ou retire o acesso na lista.'
   return errorMessage(error)
 }
 
-function AddAdminModal({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+function InviteAdminModal({ onClose, onInvited }: { onClose: () => void; onInvited: () => void }) {
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<AdminRole>('SUPPORT')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   async function submit() {
-    if (!email.includes('@')) return setError('Escreva o e-mail da conta.')
+    if (name.trim().length < 2) return setError('Escreva o nome da pessoa.')
+    if (!email.includes('@')) return setError('Escreva o e-mail da pessoa.')
     setSaving(true)
     try {
-      await adminPlatformService.createAdmin(email, role)
-      onAdded()
+      await adminPlatformService.createAdmin(email, name, role)
+      onInvited()
     } catch (err) {
       setError(addErrorMessage(err))
     } finally {
@@ -49,20 +48,28 @@ function AddAdminModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
     <Modal
       open
       onClose={onClose}
-      title="Adicionar administrador"
-      description="A conta tem de estar registada, com e-mail verificado e sem família."
+      title="Convidar administrador"
+      description="A pessoa recebe um e-mail para definir a palavra-passe (válido 48 horas). É uma conta só de administração, mesmo que já use a app com esse e-mail."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button onClick={() => void submit()} loading={saving}>
-            Adicionar
+            Enviar convite
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
+        <Input
+          label="Nome"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value)
+            setError(null)
+          }}
+        />
         <Input
           label="E-mail"
           type="email"
@@ -81,7 +88,7 @@ function AddAdminModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
 
 /** Administradores e papéis (`/admin/admins`, BR-ADM-10..13). Só Super admin. */
 export function AdminAdminsPage() {
-  const { user } = useAuth()
+  const { admin: me } = useAdminAuth()
   const toast = useToast()
   const { state, reload } = useAsync(() => adminPlatformService.listAdmins(), [])
   const [adding, setAdding] = useState(false)
@@ -108,13 +115,14 @@ export function AdminAdminsPage() {
     <>
       <h1 className="text-xl font-semibold">Administradores</h1>
       <Button onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden />}>
-        Adicionar
+        Convidar
       </Button>
       {state.status === 'loading' && <LoadingState rows={3} />}
       {state.status === 'error' && <ErrorState onRetry={reload} />}
       {state.status === 'success' &&
         state.data.map((admin) => {
-          const self = admin.userId === user?.id
+          const self = admin.userId === me?.userId
+          const pending = admin.status === 'PENDING_VERIFICATION'
           return (
             <Card key={admin.userId} className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
@@ -125,8 +133,19 @@ export function AdminAdminsPage() {
                     {self ? ' · A sua conta' : ''}
                   </p>
                 </div>
-                <Badge tone={admin.status === 'ACTIVE' ? 'success' : 'danger'}>{admin.status === 'ACTIVE' ? roleLabel[admin.role] : 'Suspensa'}</Badge>
+                <Badge tone={admin.status === 'ACTIVE' ? 'success' : pending ? 'warning' : 'danger'}>
+                  {admin.status === 'ACTIVE' ? roleLabel[admin.role] : pending ? 'Convite pendente' : 'Suspensa'}
+                </Badge>
               </div>
+              {pending && !self && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void run(() => adminPlatformService.createAdmin(admin.email, admin.name, admin.role), 'Convite reenviado.')}
+                >
+                  Reenviar convite
+                </Button>
+              )}
               {!self && (
                 <div className="flex items-end gap-3">
                   <div className="min-w-0 flex-1">
@@ -147,11 +166,11 @@ export function AdminAdminsPage() {
         })}
 
       {adding && (
-        <AddAdminModal
+        <InviteAdminModal
           onClose={() => setAdding(false)}
-          onAdded={() => {
+          onInvited={() => {
             setAdding(false)
-            toast.show('Administrador adicionado.')
+            toast.show('Convite enviado.')
             reload()
           }}
         />
@@ -164,18 +183,18 @@ export function AdminAdminsPage() {
         loading={busy}
         onCancel={() => setRoleChange(null)}
         onConfirm={() =>
-          roleChange && void run(() => adminPlatformService.changeAdminRole(user?.id ?? '', roleChange.admin.userId, roleChange.role), 'Papel alterado.')
+          roleChange && void run(() => adminPlatformService.changeAdminRole(me?.userId ?? '', roleChange.admin.userId, roleChange.role), 'Papel alterado.')
         }
       />
       <ConfirmDialog
         open={removing !== null}
         title="Retirar o acesso de administrador?"
-        description={removing ? `${removing.email} perde o acesso ao painel de imediato e as sessões terminam. A conta mantém-se.` : ''}
+        description={removing ? `${removing.email} perde o acesso ao painel de imediato e as sessões terminam. Contas de família ou de profissional com o mesmo e-mail não são afetadas.` : ''}
         confirmLabel="Retirar acesso"
         destructive
         loading={busy}
         onCancel={() => setRemoving(null)}
-        onConfirm={() => removing && void run(() => adminPlatformService.removeAdmin(user?.id ?? '', removing.userId), 'Acesso retirado.')}
+        onConfirm={() => removing && void run(() => adminPlatformService.removeAdmin(me?.userId ?? '', removing.userId), 'Acesso retirado.')}
       />
     </>
   )

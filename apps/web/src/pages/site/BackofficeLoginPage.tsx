@@ -1,21 +1,22 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { LockKeyhole } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
 import { PortalLoginScreen } from '@/components/layout/PortalLoginScreen'
-import { useAuth } from '@/contexts/AuthContext'
+import { FullScreenLoader } from '@/components/ui/states'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { paths } from '@/routes/paths'
 
 /**
- * Entrada do backoffice (Platform Admin). Usa a mesma sessão de `User` da app, mas só deixa seguir
- * contas com o papel de administrador da plataforma; qualquer outra sessão é recusada aqui, sem
- * ser enviada para a app de família.
+ * Entrada do backoffice (ADR-041): conta, sessão e palavra-passe próprias. Ter a app de família ou o portal do profissional abertos
+ * não interfere, e entrar aqui não os fecha.
  */
 export function BackofficeLoginPage() {
   usePageTitle('Backoffice')
-  const { user, login, logout } = useAuth()
+  const { status, admin, login } = useAdminAuth()
+  const from = (useLocation().state as { from?: string } | null)?.from
 
-  if (user?.platformRole === 'PLATFORM_ADMIN') return <Navigate to={paths.admin} replace />
+  if (status === 'loading') return <FullScreenLoader />
+  if (admin) return <Navigate to={from?.startsWith(paths.admin) ? from : paths.admin} replace />
 
   return (
     <PortalLoginScreen
@@ -23,20 +24,8 @@ export function BackofficeLoginPage() {
       badgeIcon={LockKeyhole}
       title="Backoffice"
       submitLabel="Entrar no backoffice"
+      forgotLink={{ label: 'Esqueci-me da palavra-passe', to: paths.backofficeForgot }}
       login={login}
-      notice={
-        user ? (
-          <div role="alert" className="mt-8 flex flex-col gap-4 rounded-md bg-warning-soft p-5">
-            <p className="text-lg font-semibold">Esta conta não tem acesso ao backoffice.</p>
-            <p className="text-base">
-              Tem a sessão iniciada como {user.email}. Termine-a e entre com uma conta de administrador da plataforma.
-            </p>
-            <Button variant="secondary" size="lg" onClick={() => logout()}>
-              Terminar sessão
-            </Button>
-          </div>
-        ) : undefined
-      }
     />
   )
 }

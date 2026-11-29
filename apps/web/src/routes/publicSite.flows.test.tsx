@@ -93,10 +93,17 @@ describe('site público (F0.2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar no backoffice' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
     cleanup()
+    // ADR-041: com a app de família aberta, o backoffice pede a sua própria entrada e a família continua em sessão.
+    window.sessionStorage.clear()
     window.sessionStorage.setItem('vf.session.userId', 'usr_monarca')
-    const family = renderAt('/backoffice')
-    expect(await screen.findByText('Esta conta não tem acesso ao backoffice.')).toBeInTheDocument()
+    const family = renderAt('/admin')
+    expect(await screen.findByRole('button', { name: 'Entrar no backoffice' })).toBeInTheDocument()
     expect(family.state.location.pathname).toBe('/backoffice')
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'demo@vitafamily.app' } })
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar no backoffice' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(window.sessionStorage.getItem('vf.session.userId')).toBe('usr_monarca')
   })
 
   it('o endereço antigo /parceiros redireciona para a rede de prestadores', async () => {

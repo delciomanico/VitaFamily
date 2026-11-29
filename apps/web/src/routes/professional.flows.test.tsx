@@ -77,7 +77,7 @@ describe('portal do profissional', () => {
 describe('admin de profissionais', () => {
 
   it('a fila lista o pedido pendente', async () => {
-    window.sessionStorage.setItem('vf.session.userId', 'usr_platform_admin')
+    window.sessionStorage.setItem('vf.admin.session.userId', 'usr_platform_admin')
     renderAt('/admin/professionals')
     expect(await screen.findByRole('heading', { name: 'Profissionais' })).toBeInTheDocument()
     expect(await screen.findByText('João Mendes')).toBeInTheDocument()

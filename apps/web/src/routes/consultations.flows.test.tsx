@@ -36,7 +36,7 @@ async function loginFamily(path: string) {
 }
 
 function signInAsAdmin(path: string) {
-  window.sessionStorage.setItem('vf.session.userId', 'usr_platform_admin')
+  window.sessionStorage.setItem('vf.admin.session.userId', 'usr_platform_admin')
   return renderAt(path)
 }
 

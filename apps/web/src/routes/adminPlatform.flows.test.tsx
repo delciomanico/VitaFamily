@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ToastProvider } from '@/components/ui/Toast'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { db, resetDb } from '@/mocks/db'
+import { DEMO_VERIFICATION_CODE } from '@/mocks/data/users'
 import * as platform from '@/mocks/handlers/platform'
 import { platformService } from '@/services/platform.service'
 import { routes } from './router'
@@ -12,7 +13,8 @@ const ADMIN = 'usr_platform_admin'
 const USER = 'usr_monarca'
 
 function renderAt(path: string, userId: string) {
-  window.sessionStorage.setItem('vf.session.userId', userId)
+  // ADR-041: cada tipo de conta tem a sua sessão.
+  if (userId !== 'ninguem') window.sessionStorage.setItem(userId.startsWith('adm') || userId === ADMIN ? 'vf.admin.session.userId' : 'vf.session.userId', userId)
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const view = render(
     <ToastProvider>
@@ -43,22 +45,61 @@ describe('administração por papéis (ADR-040)', () => {
   })
 
   it('o Moderador só vê o mercado e é levado à primeira área permitida', async () => {
-    const admin = db.users.find((u) => u.id === 'usr_ana')!
-    db.members = db.members.filter((m) => m.userId !== admin.id)
-    await platform.createAdmin(admin.email, 'MODERATOR')
-    const { router } = renderAt('/admin/backups', admin.id)
+    const moderator = await platform.createAdmin('moderacao@vitafamily.app', 'Moderação', 'MODERATOR')
+    await platform.adminSetPassword(moderator.email, DEMO_VERIFICATION_CODE, 'palavra-longa-1')
+    const { router } = renderAt('/admin/backups', moderator.userId)
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/clinics'))
     expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Apoio' })).not.toBeInTheDocument()
   })
 
-  it('não promove uma conta que pertence a uma família', async () => {
-    renderAt('/admin/admins', ADMIN)
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+  it('convida com o mesmo e-mail de uma conta de família sem lhe tocar; o convite aceite entra só no backoffice', async () => {
+    const family = db.users.find((u) => u.email === 'ana@vitafamily.app')!
+    const before = { ...family }
+    const admin = renderAt('/admin/admins', ADMIN)
+    fireEvent.click(await screen.findByRole('button', { name: 'Convidar' }))
     const dialog = await screen.findByRole('dialog')
+    fireEvent.input(within(dialog).getByLabelText('Nome'), { target: { value: 'Ana Apoio' } })
     fireEvent.input(within(dialog).getByLabelText('E-mail'), { target: { value: 'ana@vitafamily.app' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar' }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('pertence a uma família')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar convite' }))
+    expect(await screen.findByText('Convite pendente')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reenviar convite' })).toBeInTheDocument()
+    expect(db.users.find((u) => u.id === family.id)).toEqual(before)
+    admin.unmount()
+    window.sessionStorage.clear()
+
+    const router = renderAt('/backoffice/definir-palavra-passe#email=ana%40vitafamily.app&codigo=' + DEMO_VERIFICATION_CODE, 'ninguem').router
+    expect(await screen.findByLabelText('E-mail')).toHaveValue('ana@vitafamily.app')
+    // O código sai da barra de endereço assim que é lido.
+    await waitFor(() => expect(router.state.location.hash).toBe(''))
+    type('Nova palavra-passe', 'palavra-longa-1')
+    type('Confirmar palavra-passe', 'palavra-longa-1')
+    click('Guardar palavra-passe')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/backoffice'))
+    await screen.findByRole('button', { name: 'Entrar no backoffice' })
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@vitafamily.app' } })
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'palavra-longa-1' } })
+    click('Entrar no backoffice')
+    // O Suporte é levado a uma área que pode ver.
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/admin(\/|$)/))
+    expect(window.sessionStorage.getItem('vf.session.userId')).toBeNull()
+    expect(family.password).toBe(before.password)
+  })
+
+  it('a lista de contas não mostra administradores', async () => {
+    renderAt('/admin', ADMIN)
+    expect(await screen.findByRole('button', { name: 'Ver detalhe da conta demo@vitafamily.app' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver detalhe da conta admin@vitafamily.app' })).not.toBeInTheDocument()
+  })
+
+  it('sair do backoffice não termina a sessão de família', async () => {
+    window.sessionStorage.setItem('vf.session.userId', USER)
+    const { router } = renderAt('/admin', ADMIN)
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: /Terminar sessão|Sair/ })[0]!)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/backoffice'))
+    expect(window.sessionStorage.getItem('vf.session.userId')).toBe(USER)
+    expect(window.sessionStorage.getItem('vf.admin.session.userId')).toBeNull()
   })
 
   it('desligar um serviço com mensagem chega à configuração pública e recusa pedidos novos', async () => {

@@ -19,7 +19,7 @@ import { generateAllSlots, requirementsOf } from './professionalPortal'
 
 /*
  * Administração do mercado de profissionais (`/admin/professionals*`, `/admin/specialties*`, MK1).
- * Mesma sessão de `User` com `platformRole` das restantes rotas `/admin` (a autorização real é do servidor).
+ * Sessão de administrador (ADR-041), como as restantes rotas `/admin` (a autorização real é do servidor).
  * O admin NUNCA vê `paymentInstructions`, ofertas, horários nem dados de saúde (BR-MKT-26/27).
  */
 

@@ -23,6 +23,8 @@ import type {
   UserAnnouncement,
   UserInbox,
 } from '@/types/platform'
+import { PASSWORD_MIN_LENGTH } from '@/lib/policy'
+import { DEMO_VERIFICATION_CODE } from '../data/users'
 import { db, newId } from '../db'
 import { respond } from '../respond'
 
@@ -48,6 +50,7 @@ interface Announcement {
 
 interface State {
   admins: Map<string, AdminRole>
+  adminCreatedAt: Map<string, string>
   services: Map<ServiceKey, { enabled: boolean; message: string | null; updatedAt: string }>
   providers: AiProviderConfig[]
   schedule: BackupSchedule
@@ -75,6 +78,7 @@ function state(): State {
   if (!current) {
     current = {
       admins: new Map(db.users.filter((u) => u.platformRole === 'PLATFORM_ADMIN').map((u) => [u.id, 'SUPER_ADMIN' as AdminRole])),
+      adminCreatedAt: new Map(),
       services: new Map(),
       providers: [
         { provider: 'GEMINI', enabled: true, model: 'gemini-flash-lite-latest', fallbackModel: 'gemini-flash-latest' },
@@ -105,28 +109,96 @@ function roleOf(userId: string): AdminRole {
   return role
 }
 
+function adminRecord(userId: string) {
+  const user = db.users.find((u) => u.id === userId && u.platformRole === 'PLATFORM_ADMIN')
+  if (!user) throw new AppError('NOT_FOUND')
+  return user
+}
+
+/** ADR-041: contas de administrador são registos próprios; o e-mail pode repetir o de uma conta de família. */
+function adminByEmail(email: string) {
+  return db.users.find((u) => u.platformRole === 'PLATFORM_ADMIN' && u.email === email.trim().toLowerCase())
+}
+
+function me(userId: string): AdminMe {
+  const role = roleOf(userId)
+  const user = adminRecord(userId)
+  if (user.status !== 'ACTIVE') throw new AppError('FORBIDDEN')
+  return { userId, email: user.email, name: user.name, role, permissions: PERMISSIONS[role] }
+}
+
 export function adminMe(actorId: string): Promise<AdminMe> {
-  return respond(() => ({ role: roleOf(actorId), permissions: PERMISSIONS[roleOf(actorId)] }))
+  return respond(() => me(actorId))
+}
+
+export function adminLogin(email: string, password: string): Promise<AdminMe> {
+  return respond(() => {
+    const user = adminByEmail(email)
+    if (!user || !state().admins.has(user.id) || user.password !== password) throw new AppError('INVALID_CREDENTIALS')
+    if (user.status === 'PENDING_VERIFICATION') throw new AppError('EMAIL_NOT_VERIFIED')
+    if (user.status === 'SUSPENDED') throw new AppError('ACCOUNT_SUSPENDED')
+    return me(user.id)
+  })
+}
+
+export function adminForgotPassword(_email: string): Promise<void> {
+  return respond(() => undefined)
+}
+
+/** Na demonstração o código do convite é o mesmo código fixo das verificações. */
+export function adminSetPassword(email: string, code: string, newPassword: string): Promise<void> {
+  return respond(() => {
+    const user = adminByEmail(email)
+    if (!user || !state().admins.has(user.id) || code !== DEMO_VERIFICATION_CODE) throw new AppError('NOT_FOUND')
+    if (newPassword.length < PASSWORD_MIN_LENGTH) throw new AppError('PASSWORD_WEAK')
+    user.password = newPassword
+    if (user.status === 'PENDING_VERIFICATION') user.status = 'ACTIVE'
+    return undefined
+  })
+}
+
+export function adminChangePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+  return respond(() => {
+    const user = adminRecord(userId)
+    if (user.password !== currentPassword) throw new AppError('INVALID_CREDENTIALS')
+    if (newPassword.length < PASSWORD_MIN_LENGTH) throw new AppError('PASSWORD_WEAK')
+    user.password = newPassword
+    return undefined
+  })
 }
 
 function adminAccount(userId: string, role: AdminRole): AdminAccount {
-  const user = db.users.find((u) => u.id === userId)
-  if (!user) throw new AppError('NOT_FOUND')
-  return { userId, email: user.email, name: user.name, role, status: user.status, createdAt: now() }
+  const user = adminRecord(userId)
+  return { userId, email: user.email, name: user.name, role, status: user.status, createdAt: state().adminCreatedAt.get(userId) ?? now() }
 }
 
 export function listAdmins(): Promise<AdminAccount[]> {
   return respond(() => [...state().admins].map(([id, role]) => adminAccount(id, role)))
 }
 
-export function createAdmin(email: string, role: AdminRole): Promise<AdminAccount> {
+export function createAdmin(email: string, name: string, role: AdminRole): Promise<AdminAccount> {
   return respond(() => {
-    const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-    if (!user) throw new AppError('NOT_FOUND')
-    const inFamily = db.members.some((m) => m.userId === user.id)
-    if (state().admins.has(user.id) || user.status !== 'ACTIVE' || inFamily) throw new AppError('CONFLICT')
+    if (name.trim().length < 2) throw new AppError('VALIDATION_ERROR')
+    let user = adminByEmail(email)
+    if (user && state().admins.has(user.id) && user.status !== 'PENDING_VERIFICATION') throw new AppError('CONFLICT')
+    if (!user) {
+      user = {
+        id: newId('adm'),
+        email: email.trim().toLowerCase(),
+        password: '',
+        name: name.trim(),
+        birthDate: '1900-01-01',
+        timezone: 'Africa/Luanda',
+        status: 'PENDING_VERIFICATION',
+        platformRole: 'PLATFORM_ADMIN',
+      }
+      db.users.push(user)
+      state().adminCreatedAt.set(user.id, now())
+    }
+    user.name = name.trim()
+    user.password = ''
+    user.status = 'PENDING_VERIFICATION'
     state().admins.set(user.id, role)
-    user.platformRole = 'PLATFORM_ADMIN'
     return adminAccount(user.id, role)
   })
 }
@@ -143,9 +215,8 @@ export function changeAdminRole(actorId: string, userId: string, role: AdminRole
 export function removeAdmin(actorId: string, userId: string): Promise<void> {
   return respond(() => {
     if (actorId === userId) throw new AppError('FORBIDDEN')
+    // A conta fica inerte; nunca passa a conta de família.
     if (!state().admins.delete(userId)) throw new AppError('NOT_FOUND')
-    const user = db.users.find((u) => u.id === userId)
-    if (user) user.platformRole = 'NONE'
     return undefined
   })
 }

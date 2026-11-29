@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
 import { EmptyState, ErrorState, FormError, LoadingState } from '@/components/ui/states'
 import { useToast } from '@/components/ui/Toast'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useAsync } from '@/hooks/useAsync'
 import { errorMessage } from '@/lib/errors'
 import { formatCount, formatShortDate, formatWhen } from '@/lib/format'
@@ -34,7 +34,7 @@ interface SuspendFormProps {
 
 /** `POST /admin/users/{id}/suspend` (BR-ACC-05): exige motivo; revoga sessões. */
 function SuspendForm({ user, onClose, onSuspended }: SuspendFormProps) {
-  const { user: actor } = useAuth()
+  const { admin: actor } = useAdminAuth()
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -43,7 +43,7 @@ function SuspendForm({ user, onClose, onSuspended }: SuspendFormProps) {
     if (!reason.trim()) return setError('Indique o motivo da suspensão.')
     setSaving(true)
     try {
-      await adminService.suspendUser(user.id, reason, actor?.id ?? '')
+      await adminService.suspendUser(user.id, reason, actor?.userId ?? '')
       onSuspended()
     } catch (err) {
       setError(errorMessage(err))
@@ -86,7 +86,7 @@ function SuspendForm({ user, onClose, onSuspended }: SuspendFormProps) {
 
 /** `GET /admin/users/{id}` + `POST …/reset-access`: detalhe operacional, sem dados de saúde (R10). */
 function UserDetailModal({ user, onClose, onMessage }: { user: AdminUser; onClose: () => void; onMessage?: () => void }) {
-  const { user: actor } = useAuth()
+  const { admin: actor } = useAdminAuth()
   const toast = useToast()
   const { state, reload } = useAsync(() => adminService.getUser(user.id), [user.id])
   const [confirming, setConfirming] = useState(false)
@@ -95,7 +95,7 @@ function UserDetailModal({ user, onClose, onMessage }: { user: AdminUser; onClos
   async function reset() {
     setResetting(true)
     try {
-      await adminService.resetUserAccess(user.id, actor?.id ?? '')
+      await adminService.resetUserAccess(user.id, actor?.userId ?? '')
       toast.show(`Acesso reposto: enviámos um e-mail a ${user.email}.`)
       setConfirming(false)
       reload()
@@ -144,7 +144,7 @@ function UserDetailModal({ user, onClose, onMessage }: { user: AdminUser; onClos
                 Enviar mensagem
               </Button>
             )}
-            <Button disabled={user.id === actor?.id} onClick={() => setConfirming(true)}>
+            <Button onClick={() => setConfirming(true)}>
               Repor acesso
             </Button>
           </>
@@ -177,7 +177,6 @@ function UserDetailModal({ user, onClose, onMessage }: { user: AdminUser; onClos
 
 /** Contas de utilizador (`/admin/users`, FR-ADM-01, R10): só o essencial, nunca dados de saúde. */
 export function AdminUsersPage() {
-  const { user: actor } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const { can } = useAdminAccess()
@@ -256,7 +255,6 @@ export function AdminUsersPage() {
                     <span className="block truncate font-medium">{user.email}</span>
                     <span className="block truncate text-sm text-muted">
                       {user.name}
-                      {user.id === actor?.id ? ' · A sua conta' : ''}
                     </span>
                   </span>
                   <Badge tone={statusTone[user.status].tone} dot>
@@ -283,7 +281,6 @@ export function AdminUsersPage() {
                   ) : (
                     <button
                       type="button"
-                      disabled={user.id === actor?.id}
                       onClick={() => setSuspending(user)}
                       aria-label={`Suspender a conta ${user.email}`}
                       className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:pointer-events-none disabled:opacity-40"
@@ -309,8 +306,8 @@ export function AdminUsersPage() {
         <UserDetailModal
           user={detail}
           onClose={() => setDetail(null)}
-          // Só contas ativas que não sejam a própria recebem mensagens; o servidor recusa administradores.
-          {...(can('support') && detail.status === 'ACTIVE' && detail.id !== actor?.id
+          // Só contas ativas recebem mensagens (a lista é só de contas de família, ADR-041).
+          {...(can('support') && detail.status === 'ACTIVE'
             ? {
                 onMessage: () => {
                   setWritingTo(detail)

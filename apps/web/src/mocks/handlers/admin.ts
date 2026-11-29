@@ -19,7 +19,9 @@ export function adminListUsers(_cursor?: string, q?: string): Promise<AdminUserP
     const term = q?.trim().toLowerCase()
     if (term !== undefined && term.length === 1) throw new AppError('VALIDATION_ERROR')
     return {
+      // ADR-041: só contas de família; as de administrador gerem-se em «Administradores».
       items: db.users
+        .filter((u) => u.platformRole === 'NONE')
         .filter((u) => !term || u.email.toLowerCase().includes(term) || u.name.toLowerCase().includes(term))
         .map((u) => toAdminUser(u))
         .sort((a, b) => a.email.localeCompare(b.email, 'pt-PT')),
@@ -31,7 +33,7 @@ export function adminListUsers(_cursor?: string, q?: string): Promise<AdminUserP
 /** `GET /admin/users/{id}`: detalhe operacional, sem nomes de famílias nem de membros (R10). */
 export function adminGetUser(userId: string): Promise<AdminUserDetail> {
   return respond(() => {
-    const record = db.users.find((u) => u.id === userId)
+    const record = db.users.find((u) => u.id === userId && u.platformRole === 'NONE')
     if (!record) throw new AppError('NOT_FOUND')
     const suspended = record.status === 'SUSPENDED'
     return {
@@ -40,7 +42,7 @@ export function adminGetUser(userId: string): Promise<AdminUserDetail> {
       emailVerifiedAt: record.status === 'PENDING_VERIFICATION' ? null : new Date().toISOString(),
       suspendedAt: suspended ? new Date().toISOString() : null,
       suspensionReason: suspended ? 'Suspensa pela administração.' : null,
-      familiesCount: record.platformRole === 'PLATFORM_ADMIN' ? 0 : 1,
+      familiesCount: 1,
       activeSessionsCount: suspended ? 0 : 1,
       lastSessionUsedAt: suspended ? null : new Date().toISOString(),
     }
@@ -109,7 +111,7 @@ export function adminReactivateClinicAccount(clinicId: string, accountId: string
 export function adminSuspendUser(actorUserId: string, userId: string, _reason: string) {
   return respond(() => {
     if (userId === actorUserId) throw new AppError('FORBIDDEN')
-    const record = db.users.find((u) => u.id === userId)
+    const record = db.users.find((u) => u.id === userId && u.platformRole === 'NONE')
     if (!record) throw new AppError('NOT_FOUND')
     record.status = 'SUSPENDED'
     return undefined
@@ -119,7 +121,7 @@ export function adminSuspendUser(actorUserId: string, userId: string, _reason: s
 /** `POST /admin/users/{id}/reactivate`. */
 export function adminReactivateUser(userId: string) {
   return respond(() => {
-    const record = db.users.find((u) => u.id === userId)
+    const record = db.users.find((u) => u.id === userId && u.platformRole === 'NONE')
     if (!record) throw new AppError('NOT_FOUND')
     record.status = 'ACTIVE'
     return undefined

@@ -14,6 +14,9 @@ export const paths = {
   /** Site público (F0.2): entrada, pedidos de acesso e páginas institucionais. */
   enter: '/entrar',
   backofficeLogin: '/backoffice',
+  backofficeForgot: '/backoffice/recuperar',
+  /** Convite e recuperação (ADR-041): e-mail e código vão no fragmento. */
+  backofficeSetPassword: '/backoffice/definir-palavra-passe',
   requestAccess: (kind: 'clinica') => `/solicitar-acesso/${kind}`,
   requestAccessPattern: '/solicitar-acesso/:kind',
   partners: '/rede-de-prestadores',
@@ -147,8 +150,9 @@ export const paths = {
   /** Receita digital da marcação (MK4; só com a receita digital ligada). */
   professionalPrescription: (bookingId: string) => `/profissional/marcacoes/${bookingId}/receita`,
 
-  // Área do Platform Admin: mesma conta/login de `User` (platformRole), mas sem família.
+  // Área do Platform Admin: conta e sessão próprias (ADR-041), com entrada em `/backoffice`.
   admin: '/admin',
+  adminAccount: '/admin/account',
   adminClinics: '/admin/clinics',
   adminProfessionals: '/admin/professionals',
   adminProfessional: (id: string) => `/admin/professionals/${id}`,

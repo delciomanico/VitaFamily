@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { FullScreenLoader } from '@/components/ui/states'
+import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useClinicAuth } from '@/contexts/ClinicAuthContext'
 import { useProfessionalAuth } from '@/contexts/ProfessionalAuthContext'
@@ -11,13 +12,11 @@ interface FromState {
 
 /** Destino depois de entrar: a página pedida, a Home ou a configuração da família. */
 export function useSignedInTarget(requested?: string | null): string {
-  const { user, family } = useAuth()
+  const { family } = useAuth()
   const from = (useLocation().state as FromState | null)?.from ?? requested ?? undefined
   // Login a meio de "Entrar numa família" por convite: volta para lá para concluir o accept,
   // mesmo sem família ainda (é precisamente o que esta tela vai estabelecer).
   if (from?.startsWith(paths.inviteAccept)) return from
-  // Platform Admin (CLI create-platform-admin) nunca tem família — vai direto para a sua área.
-  if (user?.platformRole === 'PLATFORM_ADMIN') return from ?? paths.admin
   // ADR-040: a ligação de um aviso ou de uma mensagem da equipa abre também a quem não tem família.
   if (from?.startsWith(paths.support)) return from
   if (!family) return paths.setupFamily
@@ -101,11 +100,12 @@ export function ProfessionalGuestOnly() {
   return <Outlet />
 }
 
-/** Área do Platform Admin: exige `User.platformRole === 'PLATFORM_ADMIN'` (CLI create-platform-admin). */
-export function RequirePlatformAdmin() {
-  const { status, user } = useAuth()
+/** Área do backoffice (ADR-041): exige a sessão de administrador, nunca a de família. */
+export function RequireAdmin() {
+  const { status, admin } = useAdminAuth()
+  const location = useLocation()
   if (status === 'loading') return <FullScreenLoader />
-  if (user?.platformRole !== 'PLATFORM_ADMIN') return <Navigate to={paths.home} replace />
+  if (!admin) return <Navigate to={paths.backofficeLogin} replace state={{ from: location.pathname } satisfies FromState} />
   return <Outlet />
 }
 

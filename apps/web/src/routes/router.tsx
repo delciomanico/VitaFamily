@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import { AdminPortalRoot } from '@/components/layout/AdminPortalRoot'
 import { AdminShell } from '@/components/layout/AdminShell'
 import { AppShell } from '@/components/layout/AppShell'
 import { ClinicPortalRoot, ClinicShell } from '@/components/layout/ClinicShell'
@@ -31,7 +32,7 @@ import {
   RequireClinicStaff,
   RequireFamily,
   RequirePendingVerification,
-  RequirePlatformAdmin,
+  RequireAdmin,
   RequireProfessional,
 } from './guards'
 import { paths } from './paths'
@@ -47,8 +48,6 @@ function page<M extends Record<N, ComponentType>, N extends keyof M & string>(lo
 
 export const routes: RouteObject[] = [
   { path: paths.splash, element: <RootPage /> },
-  // Entrada do backoffice: ecrã próprio, sem o cabeçalho do site.
-  { path: paths.backofficeLogin, ...page(() => import('@/pages/site/BackofficeLoginPage'), 'BackofficeLoginPage') },
   {
     // Site público: páginas informativas e entrada nos portais (F0.2).
     element: <PublicSiteLayout />,
@@ -248,52 +247,6 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      {
-        /*
-         * Área do Platform Admin (`/admin`): mesma conta/sessão de `User` que a app de família
-         * (login único, `platformRole` no token), mas nunca exige família — a conta é criada
-         * pela CLI `create-platform-admin`, sem passar pelo registo normal.
-         */
-        path: paths.admin,
-        element: <RequirePlatformAdmin />,
-        children: [
-          {
-            element: <AdminShell />,
-            children: [
-              { index: true, ...page(() => import('@/pages/admin/AdminUsersPage'), 'AdminUsersPage') },
-              { path: 'clinics', ...page(() => import('@/pages/admin/AdminClinicsPage'), 'AdminClinicsPage') },
-              {
-                path: 'professionals',
-                ...page(() => import('@/pages/admin/AdminProfessionalsPage'), 'AdminProfessionalsPage'),
-              },
-              {
-                path: 'professionals/:professionalId',
-                ...page(() => import('@/pages/admin/AdminProfessionalDetailPage'), 'AdminProfessionalDetailPage'),
-              },
-              {
-                path: 'specialties',
-                ...page(() => import('@/pages/admin/AdminSpecialtiesPage'), 'AdminSpecialtiesPage'),
-              },
-              { path: 'support', ...page(() => import('@/pages/admin/AdminSupportPage'), 'AdminSupportPage') },
-              { path: 'support/:threadId', ...page(() => import('@/pages/admin/AdminSupportThreadPage'), 'AdminSupportThreadPage') },
-              { path: 'announcements', ...page(() => import('@/pages/admin/AdminAnnouncementsPage'), 'AdminAnnouncementsPage') },
-              { path: 'admins', ...page(() => import('@/pages/admin/AdminAdminsPage'), 'AdminAdminsPage') },
-              { path: 'services', ...page(() => import('@/pages/admin/AdminServicesPage'), 'AdminServicesPage') },
-              { path: 'ai', ...page(() => import('@/pages/admin/AdminAiPage'), 'AdminAiPage') },
-              { path: 'backups', ...page(() => import('@/pages/admin/AdminBackupsPage'), 'AdminBackupsPage') },
-              { path: 'payment-disputes', ...page(() => import('@/pages/admin/AdminPaymentDisputesPage'), 'AdminPaymentDisputesPage') },
-              { path: 'payment-disputes/:proofId', ...page(() => import('@/pages/admin/AdminPaymentDisputeDetailPage'), 'AdminPaymentDisputeDetailPage') },
-              { path: 'review-reports', ...page(() => import('@/pages/admin/AdminReviewReportsPage'), 'AdminReviewReportsPage') },
-              { path: 'review-reports/:reportId', ...page(() => import('@/pages/admin/AdminReviewReportDetailPage'), 'AdminReviewReportDetailPage') },
-              { path: 'message-reports', ...page(() => import('@/pages/admin/AdminMessageReportsPage'), 'AdminMessageReportsPage') },
-              {
-                path: 'message-reports/:reportId',
-                ...page(() => import('@/pages/admin/AdminMessageReportDetailPage'), 'AdminMessageReportDetailPage'),
-              },
-            ],
-          },
-        ],
-      },
     ],
   },
   {
@@ -362,6 +315,61 @@ export const routes: RouteObject[] = [
                     ...page(() => import('@/pages/clinic/ClinicAuditPage'), 'ClinicAuditPage'),
                   },
                 ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    /*
+     * Backoffice (ADR-041): árvore **disjunta** da família, com a sessão da conta de administrador
+     * (`AdminPortalRoot` monta o seu provider), login, recuperação e área `/admin`.
+     */
+    element: <AdminPortalRoot />,
+    children: [
+      // Ecrãs de entrada próprios, sem o cabeçalho do site.
+      { path: paths.backofficeLogin, ...page(() => import('@/pages/site/BackofficeLoginPage'), 'BackofficeLoginPage') },
+      { path: paths.backofficeForgot, ...page(() => import('@/pages/site/BackofficeForgotPage'), 'BackofficeForgotPage') },
+      { path: paths.backofficeSetPassword, ...page(() => import('@/pages/site/BackofficeSetPasswordPage'), 'BackofficeSetPasswordPage') },
+      {
+        path: paths.admin,
+        element: <RequireAdmin />,
+        children: [
+          {
+            element: <AdminShell />,
+            children: [
+              { index: true, ...page(() => import('@/pages/admin/AdminUsersPage'), 'AdminUsersPage') },
+              { path: 'clinics', ...page(() => import('@/pages/admin/AdminClinicsPage'), 'AdminClinicsPage') },
+              {
+                path: 'professionals',
+                ...page(() => import('@/pages/admin/AdminProfessionalsPage'), 'AdminProfessionalsPage'),
+              },
+              {
+                path: 'professionals/:professionalId',
+                ...page(() => import('@/pages/admin/AdminProfessionalDetailPage'), 'AdminProfessionalDetailPage'),
+              },
+              {
+                path: 'specialties',
+                ...page(() => import('@/pages/admin/AdminSpecialtiesPage'), 'AdminSpecialtiesPage'),
+              },
+              { path: 'support', ...page(() => import('@/pages/admin/AdminSupportPage'), 'AdminSupportPage') },
+              { path: 'support/:threadId', ...page(() => import('@/pages/admin/AdminSupportThreadPage'), 'AdminSupportThreadPage') },
+              { path: 'announcements', ...page(() => import('@/pages/admin/AdminAnnouncementsPage'), 'AdminAnnouncementsPage') },
+              { path: 'account', ...page(() => import('@/pages/admin/AdminAccountPage'), 'AdminAccountPage') },
+              { path: 'admins', ...page(() => import('@/pages/admin/AdminAdminsPage'), 'AdminAdminsPage') },
+              { path: 'services', ...page(() => import('@/pages/admin/AdminServicesPage'), 'AdminServicesPage') },
+              { path: 'ai', ...page(() => import('@/pages/admin/AdminAiPage'), 'AdminAiPage') },
+              { path: 'backups', ...page(() => import('@/pages/admin/AdminBackupsPage'), 'AdminBackupsPage') },
+              { path: 'payment-disputes', ...page(() => import('@/pages/admin/AdminPaymentDisputesPage'), 'AdminPaymentDisputesPage') },
+              { path: 'payment-disputes/:proofId', ...page(() => import('@/pages/admin/AdminPaymentDisputeDetailPage'), 'AdminPaymentDisputeDetailPage') },
+              { path: 'review-reports', ...page(() => import('@/pages/admin/AdminReviewReportsPage'), 'AdminReviewReportsPage') },
+              { path: 'review-reports/:reportId', ...page(() => import('@/pages/admin/AdminReviewReportDetailPage'), 'AdminReviewReportDetailPage') },
+              { path: 'message-reports', ...page(() => import('@/pages/admin/AdminMessageReportsPage'), 'AdminMessageReportsPage') },
+              {
+                path: 'message-reports/:reportId',
+                ...page(() => import('@/pages/admin/AdminMessageReportDetailPage'), 'AdminMessageReportDetailPage'),
               },
             ],
           },

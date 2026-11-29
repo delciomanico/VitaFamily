@@ -1,12 +1,12 @@
 import * as mock from '@/mocks/handlers/admin'
-import { apiFetch, hasApiBackend } from '@/lib/apiClient'
+import { adminApiFetch } from '@/lib/adminApiClient'
+import { hasApiBackend } from '@/lib/apiClient'
 import type { AdminClinicAccount, AdminUserDetail, AdminUserPage, ClinicInput, ClinicPatch } from '@/types/admin'
 import type { Clinic, ClinicAccount } from '@/types/clinic'
 
 /**
- * Área do Platform Admin (`/admin/*`, openapi.yaml tag "Admin"). Usa a mesma sessão de `User`
- * que a app de família (`apiClient`/`authService`) — a autorização vem do `platformRole` no
- * token, não de um login próprio como o do portal da clínica (ADR-020 só se aplica a clínicas).
+ * Área do Platform Admin (`/admin/*`, openapi.yaml tag "Admin"). Sessão própria da conta de administrador
+ * (ADR-041, `adminApiClient`/`adminAuthService`), independente da de família.
  */
 
 /** `Clinic` real (openapi.yaml): `address`/`phone`/`email` vêm `null`, não ausentes. */
@@ -35,32 +35,32 @@ function apiListUsers(cursor?: string, q?: string): Promise<AdminUserPage> {
   if (cursor) params.set('cursor', cursor)
   if (q?.trim()) params.set('q', q.trim())
   const query = params.toString()
-  return apiFetch<AdminUserPage>(`/admin/users${query ? `?${query}` : ''}`)
+  return adminApiFetch<AdminUserPage>(`/admin/users${query ? `?${query}` : ''}`)
 }
 
 const apiImpl = {
   listUsers: apiListUsers,
-  getUser: (userId: string) => apiFetch<AdminUserDetail>(`/admin/users/${userId}`),
+  getUser: (userId: string) => adminApiFetch<AdminUserDetail>(`/admin/users/${userId}`),
   resetUserAccess: (userId: string, _actorUserId: string) =>
-    apiFetch<void>(`/admin/users/${userId}/reset-access`, { method: 'POST' }),
-  listClinicAccounts: (clinicId: string) => apiFetch<AdminClinicAccount[]>(`/admin/clinics/${clinicId}/accounts`),
+    adminApiFetch<void>(`/admin/users/${userId}/reset-access`, { method: 'POST' }),
+  listClinicAccounts: (clinicId: string) => adminApiFetch<AdminClinicAccount[]>(`/admin/clinics/${clinicId}/accounts`),
   suspendClinicAccount: (clinicId: string, accountId: string, reason: string) =>
-    apiFetch<void>(`/admin/clinics/${clinicId}/accounts/${accountId}/suspend`, {
+    adminApiFetch<void>(`/admin/clinics/${clinicId}/accounts/${accountId}/suspend`, {
       method: 'POST',
       body: { reason: reason.trim() },
     }),
   reactivateClinicAccount: (clinicId: string, accountId: string) =>
-    apiFetch<void>(`/admin/clinics/${clinicId}/accounts/${accountId}/reactivate`, { method: 'POST' }),
+    adminApiFetch<void>(`/admin/clinics/${clinicId}/accounts/${accountId}/reactivate`, { method: 'POST' }),
   suspendUser: (userId: string, reason: string) =>
-    apiFetch<void>(`/admin/users/${userId}/suspend`, { method: 'POST', body: { reason: reason.trim() } }),
-  reactivateUser: (userId: string) => apiFetch<void>(`/admin/users/${userId}/reactivate`, { method: 'POST' }),
+    adminApiFetch<void>(`/admin/users/${userId}/suspend`, { method: 'POST', body: { reason: reason.trim() } }),
+  reactivateUser: (userId: string) => adminApiFetch<void>(`/admin/users/${userId}/reactivate`, { method: 'POST' }),
 
   async listClinics(): Promise<Clinic[]> {
-    return (await apiFetch<ApiClinic[]>('/admin/clinics')).map(toClinic)
+    return (await adminApiFetch<ApiClinic[]>('/admin/clinics')).map(toClinic)
   },
   async createClinic(input: ClinicInput): Promise<Clinic> {
     return toClinic(
-      await apiFetch<ApiClinic>('/admin/clinics', {
+      await adminApiFetch<ApiClinic>('/admin/clinics', {
         method: 'POST',
         body: {
           name: input.name.trim(),
@@ -73,7 +73,7 @@ const apiImpl = {
   },
   async updateClinic(clinicId: string, patch: ClinicPatch): Promise<Clinic> {
     return toClinic(
-      await apiFetch<ApiClinic>(`/admin/clinics/${clinicId}`, {
+      await adminApiFetch<ApiClinic>(`/admin/clinics/${clinicId}`, {
         method: 'PATCH',
         body: {
           ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
@@ -85,10 +85,10 @@ const apiImpl = {
     )
   },
   async setClinicStatus(clinicId: string, status: Clinic['status']): Promise<Clinic> {
-    return toClinic(await apiFetch<ApiClinic>(`/admin/clinics/${clinicId}/status`, { method: 'PUT', body: { status } }))
+    return toClinic(await adminApiFetch<ApiClinic>(`/admin/clinics/${clinicId}/status`, { method: 'PUT', body: { status } }))
   },
   createOrResetClinicRootAccount: (clinicId: string, email: string) =>
-    apiFetch<ClinicAccount>(`/admin/clinics/${clinicId}/root-account`, {
+    adminApiFetch<ClinicAccount>(`/admin/clinics/${clinicId}/root-account`, {
       method: 'POST',
       body: { email: email.trim().toLowerCase() },
     }),
