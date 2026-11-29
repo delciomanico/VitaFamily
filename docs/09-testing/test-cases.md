@@ -443,7 +443,7 @@ Níveis: U = unitário (domínio puro), I = integração (testcontainers), A = A
 | TC-AI-21 | Auditoria `AI_CONSENT_GRANT/REVOKE`, `AI_SESSION_CREATE/OUTCOME` só com metadados permitidos | I | AC-AI-10 |
 | TC-AI-22 | `AI_ASSISTANT_ENABLED` nos dois estados: desligada ⇒ `404` nas rotas e UI sem assistente; ligada só em testes | I + A | AC-AI-12 |
 | TC-AI-23 | BD: UNIQUE parcial do consentimento ativo, FK composta, cascata ao apagar utilizador/membro/família, purga 24 meses; exportação inclui-os sem chaves | I | AC-AI-11 |
-| TC-AI-24 | Fornecedores simulados: Gemini (OAuth), Claude e OpenAI (chave); erro/quota/CORS ⇒ mensagem simples, sem repetição automática e sem consentimento gravado | A (E2E) | UC-AI-01/02 |
+| TC-AI-24 | Fornecedores simulados: Gemini, Claude e OpenAI com chave do utilizador; chave presa à conta; erro/quota/CORS ⇒ mensagem simples, sem repetição automática e sem consentimento gravado | A (E2E) | UC-AI-01/02 |
 | TC-AI-25 | `GET /ai/usage`: restantes por utilizador (hora e 24 h), ler não gasta, 401 sem sessão; a app mostra o restante e quando voltar (BR-AI-13) | I + A | AC-AI-12 |
 | TC-AZ-AI-01 | Matriz: `SELF` adulto e `TUTOR_OF` permitidos; `DEPENDENT_SELF`, `OTHER` (com/sem partilha), Family Admin como `OTHER` ⇒ `FORBIDDEN` | A | AC-AI-03 |
 | TC-AZ-AI-02 | Menor sem tutor ativo ⇒ nenhum acesso; tutela perdida a meio ⇒ próxima sessão `FORBIDDEN`; consentimento do tutor A não vale para o tutor B | A | AC-AI-03 |

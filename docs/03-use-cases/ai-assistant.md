@@ -5,8 +5,8 @@
 
 ### UC-AI-01 Ligar um fornecedor de IA e consentir
 - **Ator:** `SELF` ou `TUTOR_OF` · **FR:** AI-01 · **BR:** BR-AI-01..04, BR-AI-16
-- **Fluxo:** Definições › Assistente › escolhe o **membro** (próprio ou dependente) e o **fornecedor** → lê o texto de consentimento, que **nomeia o fornecedor** e diz que os dados **saem da Vita Family** (BR-AI-03) → marca a caixa e confirma → (i) **Gemini:** «Continuar com Google» (consentimento OAuth Google no âmbito de Generative Language; token só em memória, renovável por novo pedido); (ii) **Claude/GPT:** cola a **chave de API da sua conta**; a app guarda-a cifrada **só no dispositivo** (BR-AI-02) e testa-a com um pedido mínimo sem dados de saúde → `PUT /families/{f}/members/{m}/ai/consents/{provider}` regista o consentimento.
-- **Alternativos:** `DEPENDENT_SELF`/`OTHER` ⇒ `FORBIDDEN`; fornecedor indisponível por CORS/chave inválida ⇒ erro simples e **nenhum consentimento é registado** (o consentimento só se grava depois do teste); utilizador cancela o OAuth ⇒ nada acontece.
+- **Fluxo:** Definições › Assistente › escolhe o **membro** (próprio ou dependente) e o **fornecedor** → lê o texto de consentimento, que **nomeia o fornecedor** e diz que os dados **saem da Vita Family** (BR-AI-03) → marca a caixa e confirma → cola a **chave de API da sua conta** no fornecedor (no Gemini, criada no Google AI Studio); a app guarda-a cifrada **só no dispositivo e só para esse utilizador** (BR-AI-02) e testa-a com um pedido mínimo sem dados de saúde → `PUT /families/{f}/members/{m}/ai/consents/{provider}` regista o consentimento. Consentimento ativo sem chave neste aparelho ⇒ a app pede a chave.
+- **Alternativos:** `DEPENDENT_SELF`/`OTHER` ⇒ `FORBIDDEN`; fornecedor indisponível por CORS/chave inválida ⇒ erro simples e **nenhum consentimento é registado** (o consentimento só se grava depois do teste).
 - **Pós-condição:** `ai_consents` ativo (utilizador, membro, fornecedor, versão do texto); auditoria `AI_CONSENT_GRANT`.
 
 ### UC-AI-02 Pedir um resumo inteligente (insights com IA)
@@ -22,7 +22,7 @@
 
 ### UC-AI-04 Desligar o assistente
 - **Ator:** quem consentiu · **BR:** BR-AI-16
-- **Fluxo:** Definições › Assistente › «Desligar» → apaga a chave do dispositivo (ou revoga o token Google) e `DELETE /families/{f}/members/{m}/ai/consents/{provider}`; auditoria `AI_CONSENT_REVOKE`.
+- **Fluxo:** Definições › Assistente › «Desligar» → apaga a chave do dispositivo e `DELETE /families/{f}/members/{m}/ai/consents/{provider}`; auditoria `AI_CONSENT_REVOKE`.
 - **Alternativos:** falha de rede ao revogar ⇒ a chave local apaga-se na mesma e o pedido de revogação fica por repetir (a sessão seguinte exigiria consentimento e chave de qualquer forma); eliminar membro/conta apaga os consentimentos (cascata).
 
 ### UC-AI-05 Obter os *guardrails* (técnico)

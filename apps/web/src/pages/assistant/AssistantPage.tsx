@@ -13,7 +13,6 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAiEnabled } from '@/hooks/useAiEnabled'
 import { useAsync } from '@/hooks/useAsync'
-import { googleClientId, revokeGoogleToken } from '@/lib/ai/google'
 import { keyStore } from '@/lib/ai/keyStore'
 import { PROVIDERS, type ProviderInfo } from '@/lib/ai/providers'
 import { hasApiBackend } from '@/lib/apiClient'
@@ -42,15 +41,20 @@ export function AssistantPage() {
   const active = new Set((consents.state.status === 'success' ? consents.state.data : []).filter((c) => c.revokedAt === null).map((c) => c.provider))
   const connectedCount = active.size
 
-  const offered = PROVIDERS.filter((p) => p.connect !== 'google' || !hasApiBackend() || Boolean(googleClientId()))
+  // O consentimento é do servidor, a chave é deste aparelho: sem ela (outro telemóvel, por exemplo) é preciso pô-la de novo.
+  const [keyChanges, setKeyChanges] = useState(0)
+  const keys = useAsync(
+    async () => (hasApiBackend() ? Promise.all(PROVIDERS.map(async (p) => ((await keyStore().load(userId, p.id).catch(() => null)) ? null : p.id))) : []),
+    [userId, keyChanges],
+  )
+  const missingKey = new Set(keys.state.status === 'success' ? keys.state.data : [])
 
   const disconnect = useCallback(async () => {
     if (!disconnecting || !member) return
     setBusy(true)
     try {
       await aiService.revokeConsent(familyId, member.id, disconnecting.id)
-      if (disconnecting.connect === 'apiKey') await keyStore().remove(disconnecting.id).catch(() => undefined)
-      else await revokeGoogleToken()
+      await keyStore().remove(userId, disconnecting.id).catch(() => undefined)
       toast.show('Assistente desligado.')
       setDisconnecting(null)
       consents.reload()
@@ -59,7 +63,7 @@ export function AssistantPage() {
     } finally {
       setBusy(false)
     }
-  }, [disconnecting, member, familyId, toast, consents])
+  }, [disconnecting, member, familyId, userId, toast, consents])
 
   if (!enabled) {
     return (
@@ -100,13 +104,22 @@ export function AssistantPage() {
             {consents.state.status === 'error' && <ErrorState onRetry={consents.reload} />}
             {consents.state.status === 'success' && (
               <ul className="flex flex-col">
-                {offered.map((p) => (
+                {PROVIDERS.map((p) => (
                   <li key={p.id} className="flex min-h-16 items-center gap-3 border-b border-border py-2">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-medium">{p.label}</span>
-                      <span className="text-sm text-muted">{p.connect === 'google' ? 'Entrar com a conta Google' : 'Com a sua chave de API'}</span>
+                      <span className="text-sm text-muted">{active.has(p.id) && missingKey.has(p.id) ? 'Falta a chave neste aparelho' : 'Com a sua chave de API'}</span>
                     </span>
-                    {active.has(p.id) ? (
+                    {active.has(p.id) && missingKey.has(p.id) ? (
+                      <>
+                        <Button variant="secondary" size="md" onClick={() => setConnecting(p)}>
+                          Pôr chave
+                        </Button>
+                        <Button variant="ghost" size="md" onClick={() => setDisconnecting(p)}>
+                          Desligar
+                        </Button>
+                      </>
+                    ) : active.has(p.id) ? (
                       <>
                         <Badge tone="success">Ligado</Badge>
                         <Button variant="ghost" size="md" onClick={() => setDisconnecting(p)}>
@@ -166,8 +179,10 @@ export function AssistantPage() {
           provider={connecting}
           member={member}
           familyId={familyId}
+          userId={userId}
           onConnected={() => {
             setConnecting(null)
+            setKeyChanges((n) => n + 1)
             toast.show('Assistente ligado.')
             consents.reload()
           }}

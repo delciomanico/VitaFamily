@@ -2,7 +2,6 @@ import { isAppError } from '@/lib/errors'
 import { aiService } from '@/services/ai.service'
 import type { AiGuardrails, AiKind, AiOutcome, AiProviderId, AiResult, AiSession } from '@/types/ai'
 import { detectAlarm, parseAnswer } from './guardrails'
-import { requestGoogleToken, cachedGoogleToken } from './google'
 import { keyStore } from './keyStore'
 import { buildPrompt } from './prompts'
 import { callProvider, ProviderError, type ProviderCredential } from './providers'
@@ -15,10 +14,10 @@ import { hasApiBackend } from '@/lib/apiClient'
  */
 
 const MESSAGES = {
-  noCredential: 'Ligue primeiro o assistente a um fornecedor.',
+  noCredential: 'Falta a sua chave deste fornecedor neste aparelho. Ponha-a no Assistente.',
   consent: 'Ative o assistente e aceite o consentimento para continuar.',
-  auth: 'O fornecedor recusou a ligação. Confirme a chave ou volte a entrar com a Google.',
-  quota: 'A IA escolhida atingiu o limite de pedidos. Tente mais tarde ou use outra IA.',
+  auth: 'O fornecedor recusou a sua chave. Desligue e volte a ligar no Assistente.',
+  quota: 'A sua conta no fornecedor de IA atingiu o limite de pedidos. Tente mais tarde ou use outra IA.',
   busy: 'A IA escolhida está ocupada. Tente daqui a pouco.',
   network: 'Não foi possível contactar o fornecedor. Verifique a ligação.',
   rate: 'Fez muitos pedidos seguidos. Espere um pouco e tente de novo.',
@@ -41,13 +40,9 @@ export function resetAssistantForTests(): void {
   cached = undefined
 }
 
-async function credentialFor(provider: AiProviderId): Promise<ProviderCredential | null> {
+async function credentialFor(userId: string, provider: AiProviderId): Promise<ProviderCredential | null> {
   if (!hasApiBackend()) return { kind: 'apiKey', key: 'demo' }
-  if (provider === 'GEMINI') {
-    const token = cachedGoogleToken() ?? (await requestGoogleToken().catch(() => null))
-    return token ? { kind: 'token', token } : null
-  }
-  const key = await keyStore().load(provider)
+  const key = await keyStore().load(userId, provider)
   return key ? { kind: 'apiKey', key } : null
 }
 
@@ -57,6 +52,8 @@ function report(familyId: string, memberId: string, session: AiSession | null, o
 }
 
 export interface RunInput {
+  /** Quem pede: a chave usada é a dele. */
+  userId: string
   familyId: string
   memberId: string
   provider: AiProviderId
@@ -95,8 +92,8 @@ export async function runAssistant(input: RunInput): Promise<AiResult> {
     return { kind: 'ALARM', message: guardrails.urgencyMessage }
   }
 
-  // A credencial pede-se antes da sessão (o pop-up Google exige o toque do utilizador ainda «quente»).
-  const credential = await credentialFor(input.provider)
+  // Sem chave não se abre sessão: não se gasta o limite à toa.
+  const credential = await credentialFor(input.userId, input.provider)
   if (!credential) return error('NO_CREDENTIAL', MESSAGES.noCredential)
 
   let session: AiSession

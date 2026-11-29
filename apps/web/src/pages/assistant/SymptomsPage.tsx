@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AiAnswerView } from '@/components/assistant/AiAnswerView'
 import { AiUsageNote } from '@/components/assistant/AiUsageNote'
-import { CancelGoogleSignIn } from '@/components/assistant/CancelGoogleSignIn'
 import { Page } from '@/components/layout/Page'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
@@ -49,7 +48,7 @@ export function SymptomsPage() {
     setBusy(true)
     setResult(null)
     try {
-      const value = await runAssistant({ familyId, memberId: member.id, provider: chosen, kind: 'SYMPTOMS', symptoms: text.trim(), includeContext })
+      const value = await runAssistant({ userId, familyId, memberId: member.id, provider: chosen, kind: 'SYMPTOMS', symptoms: text.trim(), includeContext })
       const disclaimer = value.kind === 'ANSWER' ? value.disclaimer : ''
       setResult({ value, disclaimer })
     } finally {
@@ -113,7 +112,6 @@ export function SymptomsPage() {
           <AiUsageNote refreshKey={runs} />
 
           {busy && <LoadingState rows={2} label="A pensar…" />}
-          <CancelGoogleSignIn />
           {result && <AiAnswerView result={result.value} disclaimer={result.disclaimer} />}
         </>
       )}

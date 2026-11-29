@@ -7,7 +7,7 @@ import { ProviderError, setProviderOverrideForTests } from './providers'
 
 const FAMILY = 'fam-1'
 const MEMBER = 'mem-1'
-const base = { familyId: FAMILY, memberId: MEMBER, provider: 'CLAUDE' as AiProviderId }
+const base = { userId: 'usr-1', familyId: FAMILY, memberId: MEMBER, provider: 'CLAUDE' as AiProviderId }
 const good = JSON.stringify({ summary: 'A adesão manteve-se estável.', observations: ['Uma semana mais baixa.'], generalGuidance: ['Manter o registo ajuda.'], urgency: 'ROUTINE' })
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 

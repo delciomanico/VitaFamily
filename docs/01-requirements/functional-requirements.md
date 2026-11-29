@@ -148,7 +148,7 @@ Detalhes de sessão, tokens e política de palavras-passe: Fase 14.
 | FR-RPT-05 | O sistema deve fornecer via API o **Resumo de saúde** de um membro (estatísticas calculadas sem IA, período selecionável; secções sem permissão omitidas). | change control 2026-11-21 (M17) |
 | FR-RPT-06 | O sistema deve fornecer via API o **Resumo de saúde da família** (um bloco por membro visível, com atividade por membro). | change control 2026-11-21 (M17) |
 | FR-OCR-01 | A app deve permitir registar uma receita ou um exame a partir de uma foto/imagem/PDF, com leitura no dispositivo e campos pré-preenchidos para revisão obrigatória (nada sai do dispositivo). | change control 2026-11-21 (M16) |
-| FR-AI-01 | O utilizador (SELF, ou tutor pelo dependente) pode ligar um fornecedor de IA (Gemini por conta Google; Claude/GPT por chave própria guardada só no dispositivo) com consentimento explícito por fornecedor e membro, e desligá-lo. | ADR-039 (M18) |
+| FR-AI-01 | O utilizador (SELF, ou tutor pelo dependente) pode ligar um fornecedor de IA (Gemini, Claude ou GPT, com chave própria guardada só no dispositivo) com consentimento explícito por fornecedor e membro, e desligá-lo. | ADR-039 (M18) |
 | FR-AI-02 | O assistente produz um resumo/insights dos dados e uma análise de sintomas leve, com aviso permanente, filtro de saída, recomendação de especialidade ligada ao mercado e mensagem fixa de urgência para sinais de alarme; nunca diagnóstico nem medicação. | ADR-039 (M18) |
 
 ## 13. Auditoria e administração

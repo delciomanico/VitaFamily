@@ -13,7 +13,7 @@ function waitText(seconds: number): string {
 
 function usageText({ daily, hourly }: AiUsage): string {
   if (daily.remaining === 0) return `Limite diário esgotado (${daily.limit} análises). Volte a tentar daqui a ${waitText(daily.retryAfterSeconds)}.`
-  const today = `Limite diário: restam ${daily.remaining} de ${daily.limit} análises.`
+  const today = `Limite diário na Vita: restam ${daily.remaining} de ${daily.limit} análises.`
   if (hourly.remaining === 0) return `${today} Atingiu o limite de ${hourly.limit} por hora: volte a tentar daqui a ${waitText(hourly.retryAfterSeconds)}.`
   return hourly.remaining < Math.min(daily.remaining, 6) ? `${today} Nesta hora restam ${hourly.remaining}.` : today
 }
@@ -28,7 +28,7 @@ export function AiUsageNote({ refreshKey = 0 }: { refreshKey?: number }) {
   return (
     <p role="status" aria-label="Limite diário da IA" className="flex flex-col text-sm text-muted">
       <span className="font-medium">{usageText(state.data)}</span>
-      <span>Conta as últimas 24 horas. A IA escolhida tem limites próprios, que podem acabar antes.</span>
+      <span>Conta as últimas 24 horas. A sua conta no fornecedor de IA tem o seu próprio limite, que pode acabar antes.</span>
     </p>
   )
 }

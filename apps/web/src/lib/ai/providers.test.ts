@@ -47,14 +47,21 @@ describe('adaptadores dos fornecedores (chamada direta do dispositivo, BR-AI-01)
     expect(body.response_format).toEqual({ type: 'json_object' })
   })
 
-  it('Gemini: token OAuth em Bearer (nunca na URL) e JSON pedido', async () => {
+  it('Gemini: chave do utilizador só no cabeçalho (nunca na URL) e JSON pedido', async () => {
     reply({ candidates: [{ content: { parts: [{ text: '{"g":3}' }] } }] })
-    expect(await callProvider('GEMINI', { kind: 'token', token: 'ya29.tok' }, REQUEST)).toBe('{"g":3}')
+    expect(await callProvider('GEMINI', { kind: 'apiKey', key: 'chave-g-123' }, REQUEST)).toBe('{"g":3}')
     const { url, headers, body } = sent()
     expect(url).toContain('generativelanguage.googleapis.com')
-    expect(url).not.toContain('ya29')
-    expect(headers.Authorization).toBe('Bearer ya29.tok')
+    expect(url).not.toContain('chave-g-123')
+    expect(headers['x-goog-api-key']).toBe('chave-g-123')
+    expect(headers.Authorization).toBeUndefined()
     expect(JSON.stringify(body)).toContain('responseMimeType')
+  })
+
+  it('Gemini: chave inválida (400 API_KEY_INVALID) ⇒ AUTH, sem repetir', async () => {
+    reply({ error: { details: [{ reason: 'API_KEY_INVALID' }] } }, 400)
+    await expect(callProvider('GEMINI', { kind: 'apiKey', key: 'errada' }, REQUEST)).rejects.toMatchObject({ failure: 'AUTH', status: 400 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it.each([
@@ -83,7 +90,7 @@ describe('adaptadores dos fornecedores (chamada direta do dispositivo, BR-AI-01)
 
   const urlOf = (call: number) => String(fetchMock.mock.calls[call]?.[0])
   const bodyOf = (call: number) => String((fetchMock.mock.calls[call]?.[1] as RequestInit).body)
-  const gemini = () => callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST)
+  const gemini = () => callProvider('GEMINI', { kind: 'apiKey', key: 't' }, REQUEST)
   const answer = { candidates: [{ content: { parts: [{ text: '{"r":1}' }] } }] }
 
   it('Gemini: usa primeiro o modelo leve, com «raciocínio» baixo', async () => {
@@ -125,7 +132,7 @@ describe('adaptadores dos fornecedores (chamada direta do dispositivo, BR-AI-01)
   it('fornecedor que nunca responde ⇒ desiste ao fim do tempo limite (QUOTA, «ocupado»)', async () => {
     vi.useFakeTimers()
     fetchMock.mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))))
-    const pending = callProvider('GEMINI', { kind: 'token', token: 't' }, REQUEST).catch((e: unknown) => e)
+    const pending = callProvider('GEMINI', { kind: 'apiKey', key: 't' }, REQUEST).catch((e: unknown) => e)
     await vi.advanceTimersByTimeAsync(46_000)
     expect(await pending).toMatchObject({ failure: 'QUOTA' })
     vi.useRealTimers()

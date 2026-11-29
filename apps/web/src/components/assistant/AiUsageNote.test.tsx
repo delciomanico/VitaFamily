@@ -22,8 +22,8 @@ describe('limite diário da IA (BR-AI-13)', () => {
 
   it('mostra o que resta hoje e avisa que o fornecedor tem limites próprios', async () => {
     const note = await show(usage(20, 97))
-    expect(note).toHaveTextContent('Limite diário: restam 97 de 100 análises.')
-    expect(note).toHaveTextContent('limites próprios')
+    expect(note).toHaveTextContent('Limite diário na Vita: restam 97 de 100 análises.')
+    expect(note).toHaveTextContent('o seu próprio limite')
     expect(note).not.toHaveTextContent('Nesta hora')
   })
 

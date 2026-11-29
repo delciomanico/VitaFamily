@@ -13,7 +13,6 @@ import { aiService } from '@/services/ai.service'
 import type { AiProviderId, AiResult } from '@/types/ai'
 import { AiAnswerView } from './AiAnswerView'
 import { AiUsageNote } from './AiUsageNote'
-import { CancelGoogleSignIn } from './CancelGoogleSignIn'
 
 interface Props {
   memberId: string
@@ -44,7 +43,7 @@ export function AiSummaryCard({ memberId, range }: Props) {
     setBusy(true)
     setResult(null)
     try {
-      const value = await runAssistant({ familyId, memberId, provider, kind: 'SUMMARY', from: range.from, to: range.to })
+      const value = await runAssistant({ userId, familyId, memberId, provider, kind: 'SUMMARY', from: range.from, to: range.to })
       setResult({ value, disclaimer: value.kind === 'ANSWER' ? value.disclaimer : '' })
     } finally {
       setBusy(false)
@@ -76,7 +75,6 @@ export function AiSummaryCard({ memberId, range }: Props) {
         </div>
       )}
       {busy && <LoadingState rows={2} label="A pensar…" />}
-      <CancelGoogleSignIn />
       {result && <AiAnswerView result={result.value} disclaimer={result.disclaimer} />}
     </section>
   )

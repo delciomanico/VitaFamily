@@ -2,8 +2,9 @@ import type { AiProviderId } from '@/types/ai'
 
 /*
  * Guarda a chave de API do utilizador SÓ neste dispositivo (BR-AI-02, ADR-039): cifrada com AES-GCM por uma `CryptoKey` NÃO exportável (WebCrypto),
- * ambas em IndexedDB. A chave nunca vai à Vita, a logs, ao localStorage em claro nem a relatórios de erro. O token Google vive só em memória
- * (`google.ts`). Risco residual assumido: XSS na própria app (por isso a app não carrega scripts de terceiros).
+ * ambas em IndexedDB. A chave nunca vai à Vita, a logs, ao localStorage em claro nem a relatórios de erro. Cada chave fica presa ao utilizador que a
+ * pôs (`owner`): noutra conta, no mesmo aparelho, não é usada — cada um gasta o limite da sua conta. Risco residual assumido: XSS na própria app
+ * (por isso a app não carrega scripts de terceiros).
  */
 
 export interface KeyValueStore {
@@ -70,16 +71,18 @@ interface Sealed {
 
 export interface KeyStore {
   supported(): boolean
-  has(provider: AiProviderId): Promise<boolean>
-  save(provider: AiProviderId, apiKey: string): Promise<void>
-  load(provider: AiProviderId): Promise<string | null>
-  remove(provider: AiProviderId): Promise<void>
+  has(owner: string, provider: AiProviderId): Promise<boolean>
+  save(owner: string, provider: AiProviderId, apiKey: string): Promise<void>
+  load(owner: string, provider: AiProviderId): Promise<string | null>
+  remove(owner: string, provider: AiProviderId): Promise<void>
 }
 
 /** `subtleOverride`: `undefined` ⇒ o WebCrypto do navegador; `null` ⇒ sem WebCrypto (testes). */
 export function createKeyStore(store: KeyValueStore, subtleOverride?: SubtleCrypto | null): KeyStore {
   const subtle: SubtleCrypto | undefined = subtleOverride === undefined ? globalThis.crypto?.subtle : (subtleOverride ?? undefined)
-  const slot = (provider: AiProviderId) => `key:${provider}`
+  const slot = (owner: string, provider: AiProviderId) => `key:${owner}:${provider}`
+  /** Chaves guardadas antes de terem dono: não se sabe de quem são, por isso apagam-se. */
+  const dropUnowned = (provider: AiProviderId) => store.delete(`key:${provider}`)
 
   async function master(create: boolean): Promise<CryptoKey | null> {
     if (!subtle) return null
@@ -93,18 +96,20 @@ export function createKeyStore(store: KeyValueStore, subtleOverride?: SubtleCryp
 
   return {
     supported: () => subtle !== undefined && typeof indexedDB !== 'undefined',
-    async has(provider) {
-      return (await store.get(slot(provider))) !== undefined
+    async has(owner, provider) {
+      return (await store.get(slot(owner, provider))) !== undefined
     },
-    async save(provider, apiKey) {
+    async save(owner, provider, apiKey) {
       const key = await master(true)
       if (!key || !subtle) throw new Error('WebCrypto indisponível')
       const iv = globalThis.crypto.getRandomValues(new Uint8Array(new ArrayBuffer(12)))
       const data = await subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(apiKey))
-      await store.set(slot(provider), { iv, data } satisfies Sealed)
+      await dropUnowned(provider)
+      await store.set(slot(owner, provider), { iv, data } satisfies Sealed)
     },
-    async load(provider) {
-      const sealed = (await store.get(slot(provider))) as Sealed | undefined
+    async load(owner, provider) {
+      await dropUnowned(provider)
+      const sealed = (await store.get(slot(owner, provider))) as Sealed | undefined
       const key = await master(false)
       if (!sealed || !key || !subtle) return null
       try {
@@ -113,8 +118,9 @@ export function createKeyStore(store: KeyValueStore, subtleOverride?: SubtleCryp
         return null
       }
     },
-    async remove(provider) {
-      await store.delete(slot(provider))
+    async remove(owner, provider) {
+      await dropUnowned(provider)
+      await store.delete(slot(owner, provider))
     },
   }
 }
