@@ -12483,6 +12483,171 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformConfig" }
+  /admin-portal/auth/login:
+    post:
+      tags: [Admin]
+      operationId: adminLogin
+      summary: "Iniciar sessão no backoffice."
+      description: "Autorização: PUBLIC. ADR-041/BR-ADM-18: só contas de administrador com acesso. Define o cookie `admin_refresh_token` (HttpOnly, Secure, SameSite=Strict, caminho `/api/v1/admin-portal/auth`), independente dos restantes. Convite por aceitar ⇒ EMAIL_NOT_VERIFIED só depois de credenciais corretas. Audita sucesso e falha."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        '401':
+          description: "AUTH_INVALID_CREDENTIALS"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "ACCOUNT_SUSPENDED | EMAIL_NOT_VERIFIED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin-portal/auth/refresh:
+    post:
+      tags: [Admin]
+      operationId: adminRefreshToken
+      summary: "Rodar o refresh token do administrador."
+      description: "Autorização: PUBLIC (cookie `admin_refresh_token`). Exige `X-Requested-With: vita`. Uma sessão de conta de família é recusada (401)."
+      security: []
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "ACCOUNT_SUSPENDED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin-portal/auth/logout:
+    post:
+      tags: [Admin]
+      operationId: adminLogout
+      summary: "Terminar a sessão de administrador."
+      description: "Autorização: administrador com sessão. ADR-041."
+      responses:
+        '204':
+          description: Sem conteúdo
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin-portal/auth/password/forgot:
+    post:
+      tags: [Admin]
+      operationId: adminForgotPassword
+      summary: "Pedir ligação de recuperação do administrador."
+      description: "Autorização: PUBLIC. Resposta sempre igual, exista ou não a conta. Ligação de uso único (1 h). Convite por aceitar recebe novo convite."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForgotPasswordRequest" }
+      responses:
+        '202':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin-portal/auth/password/reset:
+    post:
+      tags: [Admin]
+      operationId: adminResetPassword
+      summary: "Definir a palavra-passe do administrador com o código da ligação."
+      description: "Autorização: PUBLIC. Convite (48 h) ou recuperação (1 h), uso único. Revoga as sessões; num convite ativa a conta."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "PASSWORD_WEAK | VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /admin-portal/auth/password/change:
+    post:
+      tags: [Admin]
+      operationId: adminChangePassword
+      summary: "Alterar a própria palavra-passe de administrador."
+      description: "Autorização: administrador com sessão. Revoga as outras sessões."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        '204':
+          description: Sem conteúdo
+        '401':
+          description: "AUTH_INVALID_CREDENTIALS | UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "PASSWORD_WEAK"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /admin/me:
     get:
       tags: [Admin]
@@ -12530,8 +12695,8 @@ paths:
     post:
       tags: [Admin]
       operationId: adminCreateAdmin
-      summary: "Promover uma conta existente a administrador."
-      description: "Autorização: SUPER_ADMIN. BR-ADM-11/12: conta registada, ACTIVE, sem família e ainda não administradora (senão 409 CONFLICT); conta inexistente 404. Auditado (ADMIN_ADMIN_CREATE)."
+      summary: "Convidar um administrador."
+      description: "Autorização: SUPER_ADMIN. BR-ADM-11/12, ADR-041: cria a conta de administrador (independente de contas de família ou profissional com o mesmo e-mail) com status PENDING_VERIFICATION e envia a ligação para definir a palavra-passe (48 h). Convite pendente ⇒ reenvia; conta retirada ⇒ reativa. Administrador já ativo ⇒ 409 CONFLICT. Auditado (ADMIN_ADMIN_CREATE)."
       requestBody:
         required: true
         content:
@@ -12555,11 +12720,6 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         '403':
           description: "FORBIDDEN"
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Problem" }
-        '404':
-          description: "NOT_FOUND"
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -12626,7 +12786,7 @@ paths:
       tags: [Admin]
       operationId: adminRemoveAdmin
       summary: "Retirar o acesso de administrador."
-      description: "Autorização: SUPER_ADMIN, nunca o próprio (403). BR-ADM-13. A conta mantém-se como utilizador normal; sessões revogadas. Auditado (ADMIN_ADMIN_REMOVE)."
+      description: "Autorização: SUPER_ADMIN, nunca o próprio (403). BR-ADM-13. A conta de administrador fica sem acesso (nunca passa a conta de família); sessões revogadas. Auditado (ADMIN_ADMIN_REMOVE)."
       parameters:
         - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -13568,9 +13728,12 @@ components:
       enum: [users, support, broadcast, clinics, professionals, moderation, admins, settings, backups]
     AdminMe:
       type: object
-      required: [role, permissions]
+      required: [userId, email, name, role, permissions]
       additionalProperties: false
       properties:
+        userId: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
         role: { $ref: "#/components/schemas/AdminRole" }
         permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" } }
     AdminAccount:
@@ -13586,10 +13749,11 @@ components:
         createdAt: { type: string, format: date-time }
     AdminAccountCreate:
       type: object
-      required: [email, role]
+      required: [email, name, role]
       additionalProperties: false
       properties:
         email: { type: string, format: email, maxLength: 254 }
+        name: { type: string, minLength: 2, maxLength: 120 }
         role: { $ref: "#/components/schemas/AdminRole" }
     AdminRoleUpdate:
       type: object

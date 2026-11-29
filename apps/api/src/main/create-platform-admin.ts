@@ -1,24 +1,20 @@
-// CLI "create-platform-admin <email>" (environment.md §4): promove uma conta já registada,
-// verificada e ativa a Platform Admin; comando explícito e auditado (ação SYSTEM).
-// Uso (produção): docker exec api node apps/api/dist/src/main/create-platform-admin.js <email>
+// CLI "create-platform-admin <email> [nome]" (environment.md §4, ADR-041): cria ou recupera o Super admin e escreve no terminal a
+// ligação para definir a palavra-passe. Comando explícito e auditado (ação SYSTEM).
+// Uso (produção): docker exec api node apps/api/dist/src/main/create-platform-admin.js <email> "<nome>"
 import { loadConfig } from "../platform/config/index.js";
 import { SystemClock } from "../platform/clock/index.js";
 import { createDb, createPool, withTransaction } from "../platform/db/index.js";
-import { createCreatePlatformAdminUseCase, type CreatePlatformAdminResult } from "../modules/admin/index.js";
+import { createLogger } from "../platform/logger/index.js";
+import { createCreatePlatformAdminUseCase } from "../modules/admin/index.js";
 import { createAuditModule } from "../modules/audit/index.js";
+import { createAdminAccess, SmtpMailer } from "../modules/auth/index.js";
 import { createUsersModule } from "../modules/users/index.js";
 
-const MESSAGES: Record<CreatePlatformAdminResult, [code: number, message: (email: string) => string]> = {
-  CREATED: [0, (email) => `"${email}" é agora Super admin da plataforma. Termine sessão e entre de novo para o token refletir o papel.`],
-  ALREADY_ADMIN: [0, (email) => `"${email}" já é Super admin (nada a fazer).`],
-  NOT_FOUND: [1, (email) => `Não existe conta com o e-mail "${email}". Registe-a primeiro na aplicação.`],
-  NOT_ACTIVE: [1, (email) => `A conta "${email}" não está ativa (e-mail por verificar ou suspensa).`],
-};
-
 export async function main(argv: string[]): Promise<number> {
-  const email = argv[2]?.trim();
-  if (!email) {
-    console.error("Uso: create-platform-admin <email>");
+  const email = argv[2]?.trim().toLowerCase();
+  const name = argv.slice(3).join(" ").trim();
+  if (!email?.includes("@")) {
+    console.error('Uso: create-platform-admin <email> ["Nome da pessoa"]');
     return 1;
   }
 
@@ -29,16 +25,29 @@ export async function main(argv: string[]): Promise<number> {
   try {
     const audit = createAuditModule({ db });
     const users = createUsersModule({ db, audit, clock, currentTermsVersion: config.TERMS_VERSION });
+    const access = createAdminAccess({
+      users,
+      mailer: new SmtpMailer(config.SMTP_URL, config.MAIL_FROM),
+      logger: createLogger({ level: config.LOG_LEVEL }),
+      clock,
+      appBaseUrl: config.APP_BASE_URL,
+    });
     const run = createCreatePlatformAdminUseCase({
       users,
+      access,
+      currentTermsVersion: config.TERMS_VERSION,
       audit,
       clock,
       withTransaction: (fn) => withTransaction(db, fn),
     });
-    const result = await run(email.toLowerCase());
-    const [code, message] = MESSAGES[result];
-    (code === 0 ? console.log : console.error)(message(email));
-    return code;
+    const result = await run(email, name || undefined);
+    console.log(
+      result.status === "INVITED"
+        ? `Super admin "${email}". Defina a palavra-passe nesta ligação (48 horas, uma só vez):`
+        : `"${email}" já é Super admin; a palavra-passe atual continua válida. Para definir uma nova (1 hora, uma só vez):`,
+    );
+    console.log(result.link);
+    return 0;
   } finally {
     await pool.end();
   }

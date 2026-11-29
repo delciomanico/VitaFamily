@@ -15,6 +15,29 @@ export interface NewUserRecord {
   termsAcceptedVersion: string;
   termsAcceptedAt: Date;
   createdAt: Date;
+  /** ADR-041: omissão `NONE` (conta de família). */
+  platformRole?: User["platformRole"];
+  adminRole?: AdminRole;
+}
+
+/** ADR-041: dados de uma conta de administrador criada por convite. */
+export interface NewAdminAccount {
+  id: string;
+  email: string;
+  name: string;
+  adminRole: AdminRole;
+  /** Valor provisório; `auth` substitui-o na mesma transação por um hash aleatório. */
+  passwordHash: string;
+  termsVersion: string;
+  createdAt: Date;
+}
+
+export interface AdminAccessChanges {
+  /** `null` retira o acesso (a conta continua a ser de administrador, inerte). */
+  role: AdminRole | null;
+  name?: string;
+  /** Volta a convite por aceitar: `PENDING_VERIFICATION`, sem suspensão. */
+  pending?: boolean;
 }
 
 export interface ProfileChanges {
@@ -43,16 +66,18 @@ export interface Suspension {
 
 export interface UsersRepository<Trx> {
   insert(trx: Trx, record: NewUserRecord): Promise<User>;
-  findByEmail(trx: Trx, email: string): Promise<User | null>;
+  /** ADR-041: o e-mail só é único dentro de cada tipo de conta. */
+  findByEmail(trx: Trx, email: string, platformRole: User["platformRole"]): Promise<User | null>;
   findById(trx: Trx, id: string): Promise<User | null>;
   updateProfile(trx: Trx, id: string, changes: ProfileChanges): Promise<User>;
   updateTermsAcceptance(trx: Trx, id: string, version: string, acceptedAt: Date): Promise<User>;
   updateEmailVerified(trx: Trx, id: string, verifiedAt: Date): Promise<User>;
   updatePasswordHash(trx: Trx, id: string, passwordHash: string): Promise<void>;
-  /** Para `admin` (FR-ADM-01): todas as contas, por ordem de criação. */
+  /** Para `admin` (FR-ADM-01): contas de família, por ordem de criação. */
   listAll(trx: Trx, filter: AccountListFilter): Promise<AccountPage>;
   setSuspension(trx: Trx, id: string, suspension: Suspension | null): Promise<User>;
-  setPlatformRole(trx: Trx, id: string, role: User["platformRole"], adminRole?: AdminRole): Promise<User>;
+  /** Só afeta contas de administrador (o tipo de uma conta nunca muda). */
+  updateAdminAccess(trx: Trx, id: string, changes: AdminAccessChanges): Promise<User>;
   /** Todos os administradores, bloqueados até ao fim da transação (BR-ADM-13). */
   lockAdmins(trx: Trx): Promise<User[]>;
   /** Contas `ACTIVE` sem papel de administrador (destinatários de avisos, BR-SUP-11); `onlyIds` filtra uma escolha. */

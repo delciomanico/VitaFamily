@@ -7,6 +7,7 @@ import { AccountSuspendedError } from "../domain/errors.js";
 import { signAccessToken } from "../domain/jwt.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../domain/token.js";
 import type { AuthDeps, RequestContext } from "./ports.js";
+import type { User } from "../../users/index.js";
 import type { LoginResult } from "./login.js";
 
 const REFRESH_RATE_LIMIT = { max: 30, windowMs: 60 * 60 * 1000 };
@@ -17,7 +18,8 @@ export interface RefreshInput {
   xRequestedWith?: string;
 }
 
-export function createRefreshUseCase<Trx>(deps: AuthDeps<Trx>) {
+/** `accepts` (ADR-041): a que tipo de conta pertence este lado; uma sessão do outro é recusada. */
+export function createRefreshUseCase<Trx>(deps: AuthDeps<Trx>, accepts: (user: User) => boolean) {
   return async function refresh(input: RefreshInput, context: RequestContext): Promise<LoginResult> {
     if (input.xRequestedWith !== "vita") {
       throw new UnauthenticatedError({ detail: "Sem sessão válida." });
@@ -27,6 +29,11 @@ export function createRefreshUseCase<Trx>(deps: AuthDeps<Trx>) {
     const presentedHash = hashOpaqueToken(input.refreshToken);
     const session = await deps.sessionRepo.findByRefreshTokenHash(deps.db, presentedHash);
     if (!session) {
+      throw new UnauthenticatedError({ detail: "Sem sessão válida." });
+    }
+    // Antes de qualquer efeito: um token apresentado no lado errado não roda nem revoga nada.
+    const owner = await deps.usersPort.byId(deps.db, session.userId);
+    if (owner && !accepts(owner)) {
       throw new UnauthenticatedError({ detail: "Sem sessão válida." });
     }
 

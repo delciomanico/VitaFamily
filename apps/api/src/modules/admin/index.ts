@@ -27,7 +27,9 @@ export interface AdminModuleDeps {
   db: Kysely<Database>;
   users: UsersModule;
   /** Só `resetUserAccess`/`getSessionStats` (modules.md nota 22). */
-  auth: Pick<AuthModule, "resetUserAccess" | "getSessionStats" | "revokeAllSessions">;
+  auth: Pick<AuthModule, "resetUserAccess" | "getSessionStats" | "revokeAllSessions" | "adminAccess">;
+  /** `TERMS_VERSION`, gravada nas contas criadas por convite (coluna obrigatória; o gate não se aplica). */
+  currentTermsVersion: string;
   clinics: Pick<ClinicsModule, "adminListClinicAccounts" | "adminSuspendClinicAccount" | "adminReactivateClinicAccount">;
   /** Porta ligada no composition root a `families` (contagem apenas; `admin` não importa `families`). */
   families: AdminFamiliesPort<Kysely<Database>>;
@@ -65,8 +67,9 @@ export function createAdminModule(deps: AdminModuleDeps): AdminModule {
   };
   const admins = createAdminsUseCases<Kysely<Database>>({
     users: deps.users,
-    families: deps.families,
-    auth: deps.auth,
+    auth: { revokeAllSessions: deps.auth.revokeAllSessions, invite: (trx, user) => deps.auth.adminAccess.invite(trx, user) },
+    db: deps.db,
+    currentTermsVersion: deps.currentTermsVersion,
     audit: deps.audit,
     withTransaction: (fn) => withTransaction(deps.db, fn),
     clock: deps.clock,

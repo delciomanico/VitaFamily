@@ -9,7 +9,7 @@ import type { RegisterInput } from "../application/register.js";
 import type { LoginInput, LoginResult } from "../application/login.js";
 import type { RefreshInput } from "../application/refresh.js";
 import { parseCookieHeader, REFRESH_TOKEN_COOKIE } from "../domain/cookie.js";
-import { clearRefreshCookie, setRefreshCookie } from "./cookies.js";
+import { clearRefreshCookie, FAMILY_COOKIE, setRefreshCookie } from "./cookies.js";
 
 export interface AuthController {
   register: (input: RegisterInput, ctx: RequestContext) => Promise<void>;
@@ -71,7 +71,7 @@ export function createAuthRouter(controller: AuthController, cookieDomain: strin
     asyncHandler(async (req, res) => {
       const body = req.body as LoginInput;
       const result = await controller.login(body, buildRequestContext(req));
-      setRefreshCookie(res, result.refreshToken, result.refreshExpiresAt, cookieDomain);
+      setRefreshCookie(res, FAMILY_COOKIE, result.refreshToken, result.refreshExpiresAt, cookieDomain);
       res.json({ accessToken: result.accessToken, expiresIn: result.expiresIn });
     }),
   );
@@ -90,7 +90,7 @@ export function createAuthRouter(controller: AuthController, cookieDomain: strin
         input.xRequestedWith = xRequestedWith;
       }
       const result = await controller.refresh(input, buildRequestContext(req));
-      setRefreshCookie(res, result.refreshToken, result.refreshExpiresAt, cookieDomain);
+      setRefreshCookie(res, FAMILY_COOKIE, result.refreshToken, result.refreshExpiresAt, cookieDomain);
       res.json({ accessToken: result.accessToken, expiresIn: result.expiresIn });
     }),
   );
@@ -100,7 +100,7 @@ export function createAuthRouter(controller: AuthController, cookieDomain: strin
     asyncHandler(async (req, res) => {
       const actor = requireActor();
       await controller.logout(actor.userId, actor.sessionId, buildRequestContext(req));
-      clearRefreshCookie(res, cookieDomain);
+      clearRefreshCookie(res, FAMILY_COOKIE, cookieDomain);
       res.status(204).end();
     }),
   );

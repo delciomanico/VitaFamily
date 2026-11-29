@@ -41,6 +41,6 @@ Regra: **dados reais só em produção** (NFR-OPS-04). Ferramentas de suporte/de
 
 ## 4. Bootstrap
 - Migrações: `pnpm migrate` (runner próprio aplica `db/migrations/*.sql` numa transação, com tabela de controlo).
-- Primeiro **Platform Admin**: comando CLI explícito e auditado (`create-platform-admin <email>`); sem conta admin por defeito. Promove uma conta já registada, verificada e ativa (ação `ADMIN_PLATFORM_ADMIN_CREATE`, ator SYSTEM); idempotente. Produção: `docker exec api node apps/api/dist/src/main/create-platform-admin.js <email>`; depois a pessoa termina sessão e volta a entrar.
+- Primeiro **Platform Admin** (ADR-041): comando CLI explícito e auditado `create-platform-admin <email> [nome]`; sem conta admin por defeito. Cria (ou recupera) a conta de administrador, independente de qualquer conta de família com o mesmo e-mail, e escreve no terminal a ligação para definir a palavra-passe (também enviada por e-mail se o SMTP estiver configurado). Numa conta `SUPER_ADMIN` já ativa emite só uma ligação de recuperação (a palavra-passe atual continua válida). Ação `ADMIN_PLATFORM_ADMIN_CREATE`, ator SYSTEM. Produção: `docker exec api node apps/api/dist/src/main/create-platform-admin.js <email> "<nome>"`. Entrar em `/backoffice`.
 - Clínicas parceiras: criadas pelo Platform Admin pela API.
 - Cópia de dados de produção para outros ambientes: **proibida**.

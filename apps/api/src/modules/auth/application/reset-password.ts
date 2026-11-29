@@ -11,7 +11,8 @@ import type { AuthDeps, RequestContext } from "./ports.js";
 const PER_EMAIL_RULE = { max: 5, windowMs: 15 * 60 * 1000 };
 const PER_IP_RULE = { max: 20, windowMs: 60 * 60 * 1000 };
 
-export function createResetPasswordUseCase<Trx>(deps: AuthDeps<Trx>) {
+/** `activatePending` (ADR-041): num convite de administrador, definir a palavra-passe prova a posse do e-mail e ativa a conta. */
+export function createResetPasswordUseCase<Trx>(deps: AuthDeps<Trx>, options: { activatePending?: boolean } = {}) {
   return async function resetPassword(
     email: string,
     code: string,
@@ -48,6 +49,10 @@ export function createResetPasswordUseCase<Trx>(deps: AuthDeps<Trx>) {
       await deps.authTokenRepo.markUsed(trx, authToken.id, now);
       await deps.usersPort.setPasswordHash(trx, authToken.userId, passwordHash);
       await deps.sessionRepo.revokeAllForUser(trx, authToken.userId, now);
+      // Só `PENDING_VERIFICATION`: uma conta suspensa nunca é reativada por aqui.
+      if (options.activatePending && user.status === "PENDING_VERIFICATION") {
+        await deps.usersPort.setEmailVerified(trx, authToken.userId, now);
+      }
       await deps.audit.record(trx, {
         occurredAt: now,
         actorType: "USER",

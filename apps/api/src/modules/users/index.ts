@@ -17,7 +17,7 @@ import { createUsersRouter } from "./interface/router.js";
 
 export type { User, UserStatus, PlatformRole, AdminRole } from "./domain/user.js";
 export type { UserView } from "./application/get-me.js";
-export type { NewUserRecord, ProfileChanges } from "./application/ports.js";
+export type { AdminAccessChanges, NewAdminAccount, NewUserRecord, ProfileChanges } from "./application/ports.js";
 export type { UpdateMeInput } from "./application/update-me.js";
 
 export interface UsersModuleDeps {
@@ -39,8 +39,10 @@ export interface UsersModule {
   // Operações cruas para o módulo `admin` (FR-ADM-01, modules.md §2): contas só, nunca saúde.
   listAccounts: ReturnType<typeof createRawOperations<Kysely<Database>>>["listAccounts"];
   setSuspension: ReturnType<typeof createRawOperations<Kysely<Database>>>["setSuspension"];
-  // Para o CLI `create-platform-admin` (environment.md §4).
-  setPlatformRole: ReturnType<typeof createRawOperations<Kysely<Database>>>["setPlatformRole"];
+  // ADR-041: contas de administrador (separadas das de família), para `auth`, `admin` e a CLI.
+  adminByEmail: ReturnType<typeof createRawOperations<Kysely<Database>>>["adminByEmail"];
+  createAdminAccount: ReturnType<typeof createRawOperations<Kysely<Database>>>["createAdminAccount"];
+  setAdminAccess: ReturnType<typeof createRawOperations<Kysely<Database>>>["setAdminAccess"];
   // ADR-040: gestão de administradores (`admin`) e destinatários de avisos (`support`, por porta).
   lockAdmins: ReturnType<typeof createRawOperations<Kysely<Database>>>["lockAdmins"];
   listActiveNonAdminIds: ReturnType<typeof createRawOperations<Kysely<Database>>>["listActiveNonAdminIds"];
@@ -77,7 +79,9 @@ export function createUsersModule(deps: UsersModuleDeps): UsersModule {
     setPasswordHash: rawOperations.setPasswordHash,
     listAccounts: rawOperations.listAccounts,
     setSuspension: rawOperations.setSuspension,
-    setPlatformRole: rawOperations.setPlatformRole,
+    adminByEmail: rawOperations.adminByEmail,
+    createAdminAccount: rawOperations.createAdminAccount,
+    setAdminAccess: rawOperations.setAdminAccess,
     lockAdmins: rawOperations.lockAdmins,
     listActiveNonAdminIds: rawOperations.listActiveNonAdminIds,
     findBriefs: rawOperations.findBriefs,

@@ -129,6 +129,8 @@ Dois pontos de entrada no mesmo binário: `vita api` e `vita worker` (ver `cmd/v
 
 39. (OP-130(c), 2026-11-20) **Portão de transações em `platform/db`** (commit 61fb895, MK4 S10): as transações externas ocupam um lugar de um portão FIFO de capacidade `max-1` do *pool* (transações aninhadas, marcadas com `AsyncLocalStorage`, não ocupam lugar), como mitigação transversal do esgotamento do *pool* por leituras de catálogo feitas por outra ligação com a transação aberta (`consultations`, `messaging`). **Regra: não consultar por outra ligação com a transação aberta** (ler antes de abrir a transação ou usar `tx`). Com `pool.max=1` o portão fica com capacidade 1 e uma leitura aninhada por outra ligação faria impasse. Alternativa recomendada (dívida técnica): reescrever os ~10 pontos para ler antes da transação.
 
+41. (ADR-041, 2026-11-29) Contas separadas por tipo: `auth` expõe `adminRouter` (`/admin-portal/auth/*`) e `adminAccess` (convite/recuperação), usado por `admin` e pela CLI; `users` distingue `byEmail` (família) de `adminByEmail`/`createAdminAccount`/`setAdminAccess`. `admin` passa a depender de `auth` também para o convite.
+
 ## 4. Processos (API vs worker)
 
 | Processo | Módulos ativos | Tarefas |

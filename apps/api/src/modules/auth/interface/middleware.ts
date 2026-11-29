@@ -14,7 +14,7 @@
 import type { NextFunction, Request, RequestHandler } from "express";
 import type { OpenApiRequestMetadata } from "express-openapi-validator/dist/framework/types.js";
 import { runWithActor, type ActorInfo } from "../../../platform/actor/index.js";
-import { DomainError } from "../../../platform/errors/index.js";
+import { DomainError, ForbiddenError, UnauthenticatedError } from "../../../platform/errors/index.js";
 import type { Clock } from "../../../platform/clock/index.js";
 import { verifyAccessToken, type SigningKey } from "../domain/jwt.js";
 import { FailMode, type RateLimiter } from "../../../platform/rate-limit/async.js";
@@ -69,6 +69,12 @@ export function createBearerAuthSecurityHandler(deps: {
   };
 }
 
+/** ADR-041 (BR-ADM-18): rotas das contas de administrador. Em minúsculas porque o Express encaminha sem distinguir maiúsculas. */
+export function isAdminArea(path: string): boolean {
+  const [first] = path.toLowerCase().split("/").filter(Boolean);
+  return first === "admin" || first === "admin-portal";
+}
+
 /**
  * Middleware normal (não é "security handler"): resolve o estado da conta (cache ≤60 s), aplica
  * suspensão (BR-ACC-05) e o gate de termos (B6), e só então chama `next()` dentro de
@@ -92,6 +98,14 @@ export function createActorContextMiddleware(deps: {
       .then(async (state) => {
         if (state.suspended) {
           next(new DomainError("ACCOUNT_SUSPENDED", { detail: "Conta suspensa." }));
+          return;
+        }
+
+        // ADR-041: cada tipo de conta só usa o seu lado, antes de qualquer outra regra.
+        if (state.platformAdmin !== isAdminArea(req.path)) {
+          // Num lado de família o token de administrador não é uma sessão (como o de clínica ou de profissional): 401. No de
+          // administrador, uma conta de família autenticada não tem permissão: 403.
+          next(state.platformAdmin ? new UnauthenticatedError({ detail: "Sem sessão válida." }) : new ForbiddenError({ detail: "Só para contas de administrador." }));
           return;
         }
 

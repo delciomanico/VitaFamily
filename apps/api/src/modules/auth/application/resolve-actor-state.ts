@@ -34,7 +34,8 @@ export function createResolveActorStateUseCase<Trx>(
       accountState = {
         platformAdmin: user.platformRole === "PLATFORM_ADMIN",
         suspended: user.status === "SUSPENDED",
-        termsReacceptanceRequired: user.termsAcceptedVersion !== deps.currentTermsVersion,
+        // ADR-041: o gate de termos (B6) é das contas de família; o administrador não tem onde os aceitar.
+        termsReacceptanceRequired: user.platformRole !== "PLATFORM_ADMIN" && user.termsAcceptedVersion !== deps.currentTermsVersion,
       };
       cache.set(userId, accountState);
     }

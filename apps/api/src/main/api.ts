@@ -822,6 +822,7 @@ export function main(): void {
     families: { countFamiliesOfUser: families.countFamiliesOfUser },
     audit,
     clock,
+    currentTermsVersion: config.TERMS_VERSION,
   });
 
   // M9: `lifecycle` (exportação de dados) lê pelas mesmas APIs públicas; o pacote vai para o
@@ -951,6 +952,7 @@ export function main(): void {
       router.use(admin.adminsRouter);
       router.use(users.router);
       router.use(auth.router);
+      router.use(auth.adminRouter);
       router.use(families.router);
       router.use(access.router);
       router.use(healthRecords.router);

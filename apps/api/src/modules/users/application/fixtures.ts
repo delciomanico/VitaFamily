@@ -2,7 +2,7 @@
 import type { Clock } from "../../../platform/clock/index.js";
 import type { AuditEvent } from "../../audit/index.js";
 import type { User } from "../domain/user.js";
-import type { AccountListFilter, AccountPage, AuditPort, NewUserRecord, ProfileChanges, Suspension, UsersDeps, UsersRepository } from "./ports.js";
+import type { AccountListFilter, AdminAccessChanges, AccountPage, AuditPort, NewUserRecord, ProfileChanges, Suspension, UsersDeps, UsersRepository } from "./ports.js";
 
 export type FakeTrx = Record<string, never>;
 const FAKE_TRX: FakeTrx = {};
@@ -17,9 +17,10 @@ export class FakeUsersRepository implements UsersRepository<FakeTrx> {
       passwordHash: record.passwordHash,
       name: record.name,
       birthDate: record.birthDate,
+      ...(record.adminRole ? { adminRole: record.adminRole } : {}),
       timezone: record.timezone,
       status: "PENDING_VERIFICATION",
-      platformRole: "NONE",
+      platformRole: record.platformRole ?? "NONE",
       termsAcceptedVersion: record.termsAcceptedVersion,
       termsAcceptedAt: record.termsAcceptedAt,
       createdAt: record.createdAt,
@@ -64,17 +65,23 @@ export class FakeUsersRepository implements UsersRepository<FakeTrx> {
     return Promise.reject(new Error("não usado nestes testes"));
   }
 
-  setPlatformRole(_trx: FakeTrx, id: string, role: User["platformRole"]): Promise<User> {
+  updateAdminAccess(_trx: FakeTrx, id: string, changes: AdminAccessChanges): Promise<User> {
     const user = this.byId.get(id);
     if (!user) throw new Error("utilizador inexistente no fake");
-    const updated: User = { ...user, platformRole: role };
+    const updated: User = {
+      ...user,
+      ...(changes.name !== undefined ? { name: changes.name } : {}),
+      ...(changes.pending ? { status: "PENDING_VERIFICATION" as const } : {}),
+    };
+    if (changes.role) updated.adminRole = changes.role;
+    else delete updated.adminRole;
     this.byId.set(id, updated);
     return Promise.resolve(updated);
   }
 
-  async findByEmail(_trx: FakeTrx, email: string): Promise<User | null> {
+  async findByEmail(_trx: FakeTrx, email: string, platformRole: User["platformRole"]): Promise<User | null> {
     for (const user of this.byId.values()) {
-      if (user.email === email) {
+      if (user.email === email && user.platformRole === platformRole) {
         return Promise.resolve(user);
       }
     }

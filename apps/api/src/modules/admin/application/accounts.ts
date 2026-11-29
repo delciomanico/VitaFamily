@@ -2,10 +2,10 @@
 // saúde — este módulo só importa `users` e `audit` (modules.md §3.4). Conta suspensa não faz login
 // nem renova sessão (BR-ACC-05): `auth` já recusa `SUSPENDED` no login, no refresh e a cada pedido.
 import type { Clock } from "../../../platform/clock/index.js";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../../platform/errors/index.js";
+import { ForbiddenError, NotFoundError, ValidationError } from "../../../platform/errors/index.js";
 import { parsePageParams } from "../../../platform/page/index.js";
 import { auditContextFields, type AuditEvent } from "../../audit/index.js";
-import { keepsActiveSuperAdmin, type AdminRole } from "../domain/permissions.js";
+import type { AdminRole } from "../domain/permissions.js";
 
 export interface ActorIdentity {
   userId: string;
@@ -39,7 +39,6 @@ export interface AdminUsersPort<Trx> {
   byId: (trx: Trx, id: string) => Promise<AccountRecord | null>;
   listAccounts: (trx: Trx, filter: { status?: AccountStatus; q?: string; limit: number; cursor?: string }) => Promise<{ items: AccountRecord[]; nextCursor: string | null }>;
   setSuspension: (trx: Trx, id: string, suspension: { at: Date; reason: string } | null) => Promise<unknown>;
-  lockAdmins: (trx: Trx) => Promise<AccountRecord[]>;
 }
 
 export type AccessResetKind = "PASSWORD_RESET" | "EMAIL_VERIFICATION";
@@ -111,11 +110,11 @@ function requirePlatformAdmin(actor: ActorIdentity): void {
   }
 }
 
-/** BR-ADM-13: só um Super admin age sobre a conta de outro administrador. */
-function requireMayActOn(actor: ActorIdentity, target: AccountRecord): void {
-  if (target.platformRole === "PLATFORM_ADMIN" && actor.adminRole !== "SUPER_ADMIN") {
-    throw new ForbiddenError({ detail: "Só um Super admin gere a conta de um administrador." });
-  }
+/** BR-ADM-13 (ADR-041): `/admin/users*` só vê contas de família; uma conta de administrador não existe aqui. */
+async function familyAccount<Trx>(deps: AdminAccountsDeps<Trx>, trx: Trx, userId: string): Promise<AccountRecord> {
+  const user = await deps.users.byId(trx, userId);
+  if (!user || user.platformRole === "PLATFORM_ADMIN") throw new NotFoundError();
+  return user;
 }
 
 const STATUSES: AccountStatus[] = ["PENDING_VERIFICATION", "ACTIVE", "SUSPENDED"];
@@ -144,8 +143,7 @@ export function createAdminGetUserUseCase<Trx>(deps: AdminAccountsDeps<Trx>) {
   return async function adminGetUser(actor: ActorIdentity, userId: string): Promise<AdminUserDetailView> {
     requirePlatformAdmin(actor);
     return deps.withTransaction(async (trx) => {
-      const user = await deps.users.byId(trx, userId);
-      if (!user) throw new NotFoundError();
+      const user = await familyAccount(deps, trx, userId);
       const [sessions, familiesCount] = await Promise.all([deps.auth.getSessionStats(trx, userId), deps.families.countFamiliesOfUser(trx, userId)]);
       // Lista fechada de campos: nunca se devolve o registo inteiro (password_hash, birthDate…).
       return {
@@ -177,9 +175,7 @@ export function createAdminResetUserAccessUseCase<Trx>(deps: AdminAccountsDeps<T
       throw new ForbiddenError({ detail: "Não pode repor o seu próprio acesso por aqui." });
     }
     await deps.withTransaction(async (trx) => {
-      const user = await deps.users.byId(trx, userId);
-      if (!user) throw new NotFoundError();
-      requireMayActOn(actor, user);
+      await familyAccount(deps, trx, userId);
       const kind = await deps.auth.resetUserAccess(trx, userId);
       await deps.audit.record(trx, {
         occurredAt: deps.clock.now(),
@@ -209,16 +205,10 @@ export function createAdminSuspendUserUseCase<Trx>(deps: AdminAccountsDeps<Trx>)
       throw new ValidationError([{ field: "reason", message: "obrigatório" }], { detail: "Indique o motivo da suspensão." });
     }
     await deps.withTransaction(async (trx) => {
-      const user = await deps.users.byId(trx, userId);
-      if (!user) throw new NotFoundError();
-      requireMayActOn(actor, user);
+      const user = await familyAccount(deps, trx, userId);
       if (user.status === "SUSPENDED") return; // idempotente
       if (user.id === actor.userId) {
         throw new ForbiddenError({ detail: "Não pode suspender a sua própria conta." });
-      }
-      // BR-ADM-13: suspender não pode deixar a plataforma sem Super admin ativo (bloqueio: dois a suspenderem-se mutuamente).
-      if (user.adminRole === "SUPER_ADMIN" && !keepsActiveSuperAdmin(await deps.users.lockAdmins(trx), userId)) {
-        throw new ConflictError({ detail: "Tem de ficar pelo menos um Super admin ativo." });
       }
       await deps.users.setSuspension(trx, userId, { at: deps.clock.now(), reason });
       await deps.audit.record(trx, {
@@ -240,9 +230,7 @@ export function createAdminReactivateUserUseCase<Trx>(deps: AdminAccountsDeps<Tr
   return async function adminReactivateUser(actor: ActorIdentity, userId: string, context: RequestContext): Promise<void> {
     requirePlatformAdmin(actor);
     await deps.withTransaction(async (trx) => {
-      const user = await deps.users.byId(trx, userId);
-      if (!user) throw new NotFoundError();
-      requireMayActOn(actor, user);
+      const user = await familyAccount(deps, trx, userId);
       if (user.status !== "SUSPENDED") return; // idempotente
       await deps.users.setSuspension(trx, userId, null);
       await deps.audit.record(trx, {

@@ -1,6 +1,7 @@
-// Gestão de administradores (ADR-040, BR-ADM-11..13): listar, promover, mudar de papel e retirar. Só `SUPER_ADMIN`.
+// Gestão de administradores (ADR-040/041, BR-ADM-11..13): listar, convidar, mudar de papel e retirar. Só `SUPER_ADMIN`.
 import type { Clock } from "../../../platform/clock/index.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../../platform/errors/index.js";
+import { newId } from "../../../platform/ids/index.js";
 import { auditContextFields, type AuditAction, type AuditEvent } from "../../audit/index.js";
 import { ADMIN_ROLES, keepsActiveSuperAdmin, permissionsOf, type AdminPermission, type AdminRole } from "../domain/permissions.js";
 import type { ActorIdentity, RequestContext } from "./accounts.js";
@@ -16,14 +17,25 @@ export interface AdminCandidate {
 }
 
 export interface AdminsDeps<Trx> {
+  /** Só contas de administrador (ADR-041): independentes das de família com o mesmo e-mail. */
   users: {
     byId: (trx: Trx, id: string) => Promise<AdminCandidate | null>;
-    byEmail: (trx: Trx, email: string) => Promise<AdminCandidate | null>;
+    adminByEmail: (trx: Trx, email: string) => Promise<AdminCandidate | null>;
+    createAdminAccount: (
+      trx: Trx,
+      account: { id: string; email: string; name: string; adminRole: AdminRole; passwordHash: string; termsVersion: string; createdAt: Date },
+    ) => Promise<AdminCandidate>;
+    setAdminAccess: (trx: Trx, id: string, changes: { role: AdminRole | null; name?: string; pending?: boolean }) => Promise<AdminCandidate>;
     lockAdmins: (trx: Trx) => Promise<AdminCandidate[]>;
-    setPlatformRole: (trx: Trx, id: string, role: "NONE" | "PLATFORM_ADMIN", adminRole?: AdminRole) => Promise<unknown>;
   };
-  families: { countFamiliesOfUser: (trx: Trx, userId: string) => Promise<number> };
-  auth: { revokeAllSessions: (trx: Trx, userId: string) => Promise<void> };
+  auth: {
+    revokeAllSessions: (trx: Trx, userId: string) => Promise<void>;
+    /** Define uma palavra-passe aleatória, termina sessões e envia a ligação de convite. */
+    invite: (trx: Trx, user: { id: string; email: string }) => Promise<unknown>;
+  };
+  /** Leitura fora de transação (`/admin/me`). */
+  db: Trx;
+  currentTermsVersion: string;
   audit: { record: (trx: Trx, event: AuditEvent) => Promise<void> };
   withTransaction: <T>(fn: (trx: Trx) => Promise<T>) => Promise<T>;
   clock: Clock;
@@ -84,15 +96,18 @@ export function createAdminsUseCases<Trx>(deps: AdminsDeps<Trx>) {
     // O ator tem de continuar a ser super admin ativo DEPOIS do bloqueio (dois super admins a retirarem-se um ao outro).
     const self = admins.find((a) => a.id === actor.userId);
     if (self?.adminRole !== "SUPER_ADMIN" || self.status !== "ACTIVE") throw new ForbiddenError({ detail: "Só um Super admin gere administradores." });
-    const target = admins.find((a) => a.id === userId);
+    // Uma conta já retirada (sem papel) não é um administrador.
+    const target = admins.find((a) => a.id === userId && a.adminRole);
     if (!target) throw new NotFoundError({ detail: "Administrador não encontrado." });
     return { admins, target };
   }
 
   return {
-    me(actor: ActorIdentity): { role: AdminRole; permissions: readonly AdminPermission[] } {
+    async me(actor: ActorIdentity): Promise<{ userId: string; email: string; name: string; role: AdminRole; permissions: readonly AdminPermission[] }> {
       if (!actor.platformAdmin || !actor.adminRole) throw new ForbiddenError({ detail: "Sem permissão de administração." });
-      return { role: actor.adminRole, permissions: permissionsOf(actor.adminRole) };
+      const user = await deps.users.byId(deps.db, actor.userId);
+      if (!user) throw new ForbiddenError({ detail: "Sem permissão de administração." });
+      return { userId: user.id, email: user.email, name: user.name, role: actor.adminRole, permissions: permissionsOf(actor.adminRole) };
     },
 
     async list(actor: ActorIdentity): Promise<AdminAccountSummary[]> {
@@ -101,21 +116,35 @@ export function createAdminsUseCases<Trx>(deps: AdminsDeps<Trx>) {
       return admins.flatMap((a) => (a.adminRole ? [summary(a, a.adminRole)] : [])).sort((a, b) => a.email.localeCompare(b.email));
     },
 
-    async create(actor: ActorIdentity, input: { email: string; role: string }, context: RequestContext): Promise<AdminAccountSummary> {
+    /** BR-ADM-11: convite. Cria a conta, reenvia um convite pendente ou reativa uma conta retirada. */
+    async create(actor: ActorIdentity, input: { email: string; name: string; role: string }, context: RequestContext): Promise<AdminAccountSummary> {
       requireSuperAdmin(actor);
       const role = parseRole(input.role);
+      const name = input.name.trim();
+      if (name.length < 2) throw new ValidationError([{ field: "name", message: "obrigatório" }], { detail: "Indique o nome da pessoa." });
+      const email = input.email.trim().toLowerCase();
       return deps.withTransaction(async (trx) => {
-        const user = await deps.users.byEmail(trx, input.email.trim().toLowerCase());
-        if (!user) throw new NotFoundError({ detail: "Não existe conta com esse e-mail. A pessoa tem de se registar primeiro." });
-        if (user.platformRole === "PLATFORM_ADMIN") throw new ConflictError({ detail: "Essa conta já é de administrador." });
-        if (user.status !== "ACTIVE") throw new ConflictError({ detail: "A conta tem de estar ativa e com o e-mail verificado." });
-        // BR-ADM-12: o administrador não acede a dados de saúde — promover quem tem família cortava-lhe o acesso a eles.
-        if ((await deps.families.countFamiliesOfUser(trx, user.id)) > 0) {
-          throw new ConflictError({ detail: "A conta pertence a uma família. Use uma conta dedicada à administração." });
+        // Bloqueia os administradores: dois convites em simultâneo não criam estados cruzados.
+        await deps.users.lockAdmins(trx);
+        const existing = await deps.users.adminByEmail(trx, email);
+        if (existing?.adminRole && existing.status !== "PENDING_VERIFICATION") {
+          throw new ConflictError({ detail: "Esse e-mail já tem uma conta de administrador. Mude o papel ou retire o acesso na lista." });
         }
-        await deps.users.setPlatformRole(trx, user.id, "PLATFORM_ADMIN", role);
-        await record(trx, actor, "ADMIN_ADMIN_CREATE", user.id, context, { role });
-        return summary(user, role);
+        if (existing?.id === actor.userId) throw new ForbiddenError({ detail: "Não pode mudar o seu próprio acesso." });
+        const account = existing
+          ? await deps.users.setAdminAccess(trx, existing.id, { role, name, pending: true })
+          : await deps.users.createAdminAccount(trx, {
+              id: newId(),
+              email,
+              name,
+              adminRole: role,
+              passwordHash: "!",
+              termsVersion: deps.currentTermsVersion,
+              createdAt: deps.clock.now(),
+            });
+        await deps.auth.invite(trx, { id: account.id, email: account.email });
+        await record(trx, actor, "ADMIN_ADMIN_CREATE", account.id, context, { role });
+        return summary(account, role);
       });
     },
 
@@ -128,7 +157,7 @@ export function createAdminsUseCases<Trx>(deps: AdminsDeps<Trx>) {
         if (target.adminRole === "SUPER_ADMIN" && !keepsActiveSuperAdmin(admins, userId)) {
           throw new ConflictError({ detail: "Tem de ficar pelo menos um Super admin ativo." });
         }
-        await deps.users.setPlatformRole(trx, userId, "PLATFORM_ADMIN", role);
+        await deps.users.setAdminAccess(trx, userId, { role });
         await record(trx, actor, "ADMIN_ADMIN_ROLE_CHANGE", userId, context, { from: target.adminRole ?? "NONE", to: role });
         return summary(target, role);
       });
@@ -141,7 +170,7 @@ export function createAdminsUseCases<Trx>(deps: AdminsDeps<Trx>) {
         if (target.adminRole === "SUPER_ADMIN" && !keepsActiveSuperAdmin(admins, userId)) {
           throw new ConflictError({ detail: "Tem de ficar pelo menos um Super admin ativo." });
         }
-        await deps.users.setPlatformRole(trx, userId, "NONE");
+        await deps.users.setAdminAccess(trx, userId, { role: null });
         await deps.auth.revokeAllSessions(trx, userId);
         await record(trx, actor, "ADMIN_ADMIN_REMOVE", userId, context, { role: target.adminRole ?? "NONE" });
       });

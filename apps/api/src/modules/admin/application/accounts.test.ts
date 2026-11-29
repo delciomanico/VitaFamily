@@ -38,7 +38,6 @@ function setup() {
     audit: { record: (_trx, event) => { events.push(event); return Promise.resolve(); } },
     users: {
       byId: (_t, id) => Promise.resolve(accounts.get(id) ?? null),
-      lockAdmins: () => Promise.resolve([]),
       listAccounts: (_t, filter) => (listFilters.push(filter), Promise.resolve({ items: [...accounts.values()].filter((u) => !filter.status || u.status === filter.status), nextCursor: null })),
       setSuspension: (_t, id, suspension) => {
         const user = accounts.get(id);
@@ -131,6 +130,17 @@ describe("admin: contas (FR-ADM-01)", () => {
     const reset = createAdminResetUserAccessUseCase(deps);
     await expect(reset(ADMIN, "zz", CTX)).rejects.toThrow(NotFoundError);
     await expect(reset(ADMIN, "admin", CTX)).rejects.toThrow(ForbiddenError);
+    expect(resets).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
+  it("uma conta de administrador não existe em /admin/users (ADR-041, BR-ADM-13): 404 em tudo, sem efeitos", async () => {
+    const { deps, events, resets } = setup();
+    deps.users.byId = (_t, id) => Promise.resolve({ id, email: "adm@x.pt", name: "Adm", status: "ACTIVE", createdAt: NOW, platformRole: "PLATFORM_ADMIN" });
+    await expect(createAdminGetUserUseCase(deps)(ADMIN, "outro")).rejects.toThrow(NotFoundError);
+    await expect(createAdminSuspendUserUseCase(deps)(ADMIN, "outro", { reason: "x" }, CTX)).rejects.toThrow(NotFoundError);
+    await expect(createAdminReactivateUserUseCase(deps)(ADMIN, "outro", CTX)).rejects.toThrow(NotFoundError);
+    await expect(createAdminResetUserAccessUseCase(deps)(ADMIN, "outro", CTX)).rejects.toThrow(NotFoundError);
     expect(resets).toEqual([]);
     expect(events).toEqual([]);
   });

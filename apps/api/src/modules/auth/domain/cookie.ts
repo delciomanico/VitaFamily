@@ -25,3 +25,5 @@ export function parseCookieHeader(header: string | undefined): Record<string, st
 }
 
 export const REFRESH_TOKEN_COOKIE = "refresh_token";
+/** ADR-041: cookie próprio do administrador, para as duas sessões coexistirem no mesmo navegador. */
+export const ADMIN_REFRESH_TOKEN_COOKIE = "admin_refresh_token";

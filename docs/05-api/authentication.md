@@ -52,3 +52,12 @@ Mecanismo **igual** ao de `User` e do portal da clínica (§1–§3), em **espa�
 | Recuperação | `forgot` neutro → código OTP de 6 dígitos (1 h, uso único) → `reset` revoga **todas** as sessões. |
 | Limites | `POST /professional-portal/auth/login`: 5 falhas / 15 min por (e-mail + IP), 20 / 15 min por IP · `register`: 5 / 5 min por IP · `password/forgot` e `resend-verification`: 3 / hora por e-mail, 10 / hora por IP · `refresh`: 30 / hora por sessão · uploads de credenciais: 20 / hora por conta · geral autenticado: 300 / min por conta. Falha fechada nos endpoints de autenticação, como §3. |
 | Fora do MVP | Como §4 (MFA, login social, SSO). MFA opcional por TOTP é a primeira evolução, **especialmente** para contas de profissional (documentos de identificação). |
+
+## Administrador da plataforma (ADR-041, BR-ADM-18)
+
+- Identidade: linha de `users` com `platform_role = PLATFORM_ADMIN`; independente da conta de família com o mesmo e-mail.
+- Rotas: `POST /admin-portal/auth/{login,refresh,logout,password/forgot,password/reset,password/change}`. Cookie `admin_refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/admin-portal/auth`), rotativo e com revogação de cadeia como em §1; `X-Requested-With: vita` no refresh.
+- Access token igual ao de família (`sub`, `sid`); o tipo é lido da BD por pedido. Cada lado recusa contas e sessões do outro.
+- Contadores de tentativas próprios (sujeito prefixado), com os mesmos limites de §3: falhar num tipo de conta não bloqueia o outro.
+- Convite: ligação `…/backoffice/definir-palavra-passe#email=…&codigo=…` com código opaco de 256 bits, uso único, **48 h**; recuperação: o mesmo, **1 h**. O código vai no fragmento (não chega ao servidor web nem a registos). `password/reset` define a palavra-passe, revoga sessões e, num convite, ativa a conta. Pedido de recuperação com resposta sempre igual.
+- Sem aceitação de termos (B6) para administradores.

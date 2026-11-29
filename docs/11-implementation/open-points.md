@@ -154,7 +154,7 @@ Registo das pendências conhecidas depois das Fases 1 e 2. Nenhuma altera o cont
 |---|---|
 | OP-144 | Avisos e chat de suporte só para `User`. Profissionais e contas de clínica não recebem: decidir se entram (caixa própria no portal). |
 | OP-145 | Os backups geridos no painel cobrem só o PostgreSQL; ficheiros (MinIO) continuam sem cópia automatizada (`deployment.md` §5). **Prioridade 1 antes do lançamento.** |
-| OP-146 | Promover a administrador só contas sem família (BR-ADM-12). A CLI não faz esta verificação (comportamento anterior). A eliminação de conta pelo próprio último `SUPER_ADMIN` não é bloqueada: recupera-se pela CLI. |
+| OP-146 | **Resolvido por ADR-041** (2026-11-29): administradores têm conta própria. Fica: a eliminação da conta do último `SUPER_ADMIN` não existe no painel; recupera-se pela CLI. Ratificar prazos do convite (48 h). |
 | OP-147 | Ratificar o catálogo de serviços desligáveis (BR-ADM-14/15). |
 | OP-148 | Ratificar limites do suporte (3 conversas abertas, 30 mensagens/hora, só a equipa fecha). Sem aviso automático à equipa quando um utilizador escreve (só contador no painel). |
 | OP-149 | Ratificar retenção de 12 meses; **incluir conversas de suporte e avisos na exportação de dados** (`lifecycle`); cobrir na AIPD e nos textos legais. |

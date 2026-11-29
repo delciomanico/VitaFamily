@@ -3003,7 +3003,9 @@ Detalhe (pedidos, respostas, erros) em `openapi.yaml`; papéis em `authorization
 |---|---|---|
 | `GET /platform/config` | serviços ligados e modelos de IA | público |
 | `GET /admin/me` | papel e permissões | qualquer administrador |
-| `GET/POST /admin/admins`, `PUT/DELETE /admin/admins/{userId}` | administradores | `SUPER_ADMIN` |
+| `POST /admin-portal/auth/login\|refresh\|password/forgot\|password/reset` | sessão e recuperação do administrador (ADR-041) | público |
+| `POST /admin-portal/auth/logout\|password/change` | terminar sessão, mudar palavra-passe | administrador |
+| `GET/POST /admin/admins`, `PUT/DELETE /admin/admins/{userId}` | convidar, mudar papel, retirar | `SUPER_ADMIN` |
 | `GET /admin/settings/services`, `PUT /admin/settings/services/{serviceKey}` | interruptores | `SUPER_ADMIN` |
 | `GET/PUT /admin/settings/ai` | fornecedores e modelos | `SUPER_ADMIN` |
 | `GET /admin/backups`, `POST /admin/backups/runs`, `PUT /admin/backups/schedule` | backups | `SUPER_ADMIN` |

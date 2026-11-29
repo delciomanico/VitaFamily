@@ -7,7 +7,7 @@
 ## 1. Identidade e acesso
 
 **users**
-`email citext NN UNIQUE` · `password_hash text NN` · `name text NN` · `birth_date date NN` · `timezone text NN` (IANA) · `status user_status NN default 'PENDING_VERIFICATION'` · `platform_role platform_role NN default 'NONE'` · `email_verified_at timestamptz` · `terms_accepted_version text NN` · `terms_accepted_at timestamptz NN` · `suspended_at timestamptz` · `suspension_reason text`
+`email citext NN` (UNIQUE `(email, platform_role)`, ADR-041) · `password_hash text NN` · `name text NN` · `birth_date date NN` · `timezone text NN` (IANA) · `status user_status NN default 'PENDING_VERIFICATION'` · `platform_role platform_role NN default 'NONE'` · `email_verified_at timestamptz` · `terms_accepted_version text NN` · `terms_accepted_at timestamptz NN` · `suspended_at timestamptz` · `suspension_reason text`
 CHECK `birth_date <= current_date`.
 
 **auth_tokens** — `user_id FK→users CASCADE` · `type auth_token_type NN` · `token_hash text NN UNIQUE` · `expires_at NN` · `used_at`
@@ -388,3 +388,10 @@ CHECK `expires_at > created_at AND expires_at <= created_at + interval '30 days'
 **backup_settings** (módulo `backups`; uma só linha) — `enabled` · `hour_utc` (0–23) · `retention_days` (7–30) · `agent_seen_at` · `agent_configured` · `updated_by` · `updated_at`.
 
 **backup_runs** — `trigger backup_trigger` · `status backup_status` · `requested_by FK→users SET NULL` · `requested_at`, `started_at`, `finished_at` · `file_name` · `size_bytes bigint` · `sha256` · `error_code` · `file_removed_at`; UNIQUE parcial que permite **uma** linha `REQUESTED`/`RUNNING`. O serviço `backup` do compose escreve aqui por SQL (`deploy/backup/agent.sh`).
+
+## 17. Contas separadas por tipo (ADR-041; migração `0049_separate_admin_accounts.sql`)
+
+- `users`: a restrição `UNIQUE (email)` é substituída pelo índice único `users_email_role_uidx (email, platform_role)`. `NONE` = conta de família; `PLATFORM_ADMIN` = conta de administrador (tipo imutável). `admin_role` NULL numa conta de administrador = acesso retirado.
+- Dados existentes: administradores sem linhas em `family_members` ficam como estão; os que têm passam a `NONE` (mantêm id e dados) e ganham uma nova linha `PLATFORM_ADMIN` com o mesmo e-mail, nome, `password_hash`, estado e papel. Sessões não revogadas de contas `PLATFORM_ADMIN` são revogadas.
+- `sessions` e `auth_tokens` servem os dois tipos (a conta determina o tipo).
+- Conta criada por convite: `status = PENDING_VERIFICATION` até definir a palavra-passe; `birth_date = 1900-01-01` (sem significado).

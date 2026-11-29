@@ -2,8 +2,8 @@
 import { sql, type Kysely } from "kysely";
 import type { Database } from "../../../platform/db/index.js";
 import { decodeCursor, encodeCursor } from "../../../platform/page/index.js";
-import type { AccountListFilter, AccountPage, NewUserRecord, ProfileChanges, Suspension, UsersRepository } from "../application/ports.js";
-import type { AdminRole, User } from "../domain/user.js";
+import type { AccountListFilter, AccountPage, AdminAccessChanges, NewUserRecord, ProfileChanges, Suspension, UsersRepository } from "../application/ports.js";
+import type { User } from "../domain/user.js";
 import "./schema.js";
 
 interface UserRow {
@@ -83,6 +83,8 @@ export class KyselyUsersRepository implements UsersRepository<Kysely<Database>> 
         terms_accepted_version: record.termsAcceptedVersion,
         terms_accepted_at: record.termsAcceptedAt,
         created_at: record.createdAt,
+        ...(record.platformRole ? { platform_role: record.platformRole } : {}),
+        ...(record.adminRole ? { admin_role: record.adminRole } : {}),
       })
       .returning(SELECT_COLUMNS)
       .executeTakeFirstOrThrow();
@@ -92,11 +94,12 @@ export class KyselyUsersRepository implements UsersRepository<Kysely<Database>> 
     return toDomain(row);
   }
 
-  async findByEmail(trx: Kysely<Database>, email: string): Promise<User | null> {
+  async findByEmail(trx: Kysely<Database>, email: string, platformRole: User["platformRole"]): Promise<User | null> {
     const row = await trx
       .selectFrom("users")
       .select(SELECT_COLUMNS)
       .where("email", "=", email)
+      .where("platform_role", "=", platformRole)
       .executeTakeFirst();
     return row ? toDomain(row) : null;
   }
@@ -162,7 +165,7 @@ export class KyselyUsersRepository implements UsersRepository<Kysely<Database>> 
   }
 
   async listAll(trx: Kysely<Database>, filter: AccountListFilter): Promise<AccountPage> {
-    let query = trx.selectFrom("users").select(SELECT_COLUMNS);
+    let query = trx.selectFrom("users").select(SELECT_COLUMNS).where("platform_role", "=", "NONE");
     if (filter.status) query = query.where("status", "=", filter.status);
     if (filter.q) {
       // Escapa os metacaracteres do LIKE para que `q` seja sempre texto literal.
@@ -201,11 +204,17 @@ export class KyselyUsersRepository implements UsersRepository<Kysely<Database>> 
     return toDomain(row);
   }
 
-  async setPlatformRole(trx: Kysely<Database>, id: string, role: User["platformRole"], adminRole?: AdminRole): Promise<User> {
+  async updateAdminAccess(trx: Kysely<Database>, id: string, changes: AdminAccessChanges): Promise<User> {
     const row = await trx
       .updateTable("users")
-      .set({ platform_role: role, admin_role: role === "PLATFORM_ADMIN" ? (adminRole ?? "SUPER_ADMIN") : null, updated_at: sql`now()` })
+      .set({
+        admin_role: changes.role,
+        ...(changes.name !== undefined ? { name: changes.name } : {}),
+        ...(changes.pending ? { status: "PENDING_VERIFICATION" as const, email_verified_at: null, suspended_at: null, suspension_reason: null } : {}),
+        updated_at: sql`now()`,
+      })
       .where("id", "=", id)
+      .where("platform_role", "=", "PLATFORM_ADMIN")
       .returning(SELECT_COLUMNS)
       .executeTakeFirstOrThrow();
     return toDomain(row);

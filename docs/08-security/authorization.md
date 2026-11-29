@@ -231,12 +231,14 @@ Segue §2.2: só ações `ADMIN_*`; **nunca** dados de saúde (BR-PRV-07, BR-ADM
 
 ### 7.0 Papéis (ADR-040, BR-ADM-10..13)
 
+**Separação por tipo (ADR-041, BR-ADM-18):** logo na resolução do ator, uma conta de administrador fora de `/admin/*` e `/admin-portal/*` ⇒ `401 UNAUTHENTICATED`; uma conta de família em `/admin/*` ou `/admin-portal/*` ⇒ `403 FORBIDDEN`. `/admin-portal/auth/{logout,password/change}` exigem conta de administrador com sessão.
+
 Um único guarda em `/admin/*`, antes de qualquer controller: sem sessão ⇒ `401`; não administrador, conta não `ACTIVE`, sem papel ou sem a permissão ⇒ `403 FORBIDDEN`; prefixo não listado ⇒ só `SUPER_ADMIN`. A comparação ignora maiúsculas (o Express também). Onde as tabelas abaixo dizem `PLATFORM_ADMIN` entende-se «administrador com a permissão desta tabela».
 
 | Permissão | Rotas | SUPER_ADMIN | SUPPORT | MODERATOR |
 |---|---|---|---|---|
 | (qualquer papel) | `/admin/me` | sim | sim | sim |
-| `users` | `/admin/users*` | sim | sim (nunca sobre outro administrador) | não |
+| `users` | `/admin/users*` | sim | sim (só contas de família) | não |
 | `support` | `/admin/support-threads*`, `/admin/announcements*` | sim | sim | não |
 | `broadcast` | aviso para grupos ou todos (verificado no caso de uso) | sim | não | não |
 | `clinics` | `/admin/clinics*` | sim | não | sim |

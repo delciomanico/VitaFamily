@@ -45,6 +45,7 @@ describe("administração da plataforma (ADR-040, integração)", () => {
   const mails: { to: string; subject: string; body: string }[] = [];
   const pushes: string[] = [];
   const revoked: string[] = [];
+  const invited: string[] = [];
 
   const ids = { root: randomUUID(), support: randomUUID(), moderator: randomUUID(), ana: randomUUID(), bruno: randomUUID(), candidate: randomUUID(), pending: randomUUID() };
 
@@ -134,12 +135,21 @@ describe("administração da plataforma (ADR-040, integração)", () => {
       clock,
       audit,
       families: { countFamiliesOfUser: families.countFamiliesOfUser },
+      currentTermsVersion: "1",
       auth: {
         resetUserAccess: () => Promise.resolve("PASSWORD_RESET"),
         getSessionStats: () => Promise.resolve({ activeCount: 0, lastUsedAt: null }),
         revokeAllSessions: (_trx, userId) => {
           revoked.push(userId);
           return Promise.resolve();
+        },
+        // O convite real é coberto por `separate-accounts.integration.test.ts`.
+        adminAccess: {
+          invite: (_trx, user) => {
+            invited.push(user.email);
+            return Promise.resolve({ code: "c", link: "l" });
+          },
+          reset: () => Promise.resolve({ code: "c", link: "l" }),
         },
       },
       clinics: { adminListClinicAccounts: () => Promise.resolve([]), adminSuspendClinicAccount: () => Promise.resolve(), adminReactivateClinicAccount: () => Promise.resolve() },
@@ -201,7 +211,8 @@ describe("administração da plataforma (ADR-040, integração)", () => {
       }
       const rows = "SELECT to_jsonb(t) - 'admin_role' AS row FROM users t ORDER BY email";
       const before = (await legacy.query(rows)).rows;
-      await runMigrations(legacy, defaultMigrationsDir());
+      await copyFile(join(defaultMigrationsDir(), "0048_platform_admin.sql"), join(dir, "0048_platform_admin.sql"));
+      await runMigrations(legacy, dir);
       expect((await legacy.query(rows)).rows).toEqual(before);
       expect((await legacy.query("SELECT email, admin_role FROM users ORDER BY email")).rows).toEqual([
         { email: "antigo.admin@x.ao", admin_role: "SUPER_ADMIN" },
@@ -243,25 +254,31 @@ describe("administração da plataforma (ADR-040, integração)", () => {
 
     it("/admin/me devolve papel e permissões", async () => {
       const res = await call("get", ids.support, "/admin/me");
-      expect(res.body).toEqual({ role: "SUPPORT", permissions: ["users", "support"] });
+      expect(res.body).toEqual({ userId: ids.support, email: "apoio@vita.ao", name: "apoio", role: "SUPPORT", permissions: ["users", "support"] });
     });
   });
 
   describe("administradores (BR-ADM-11..13)", () => {
-    it("promove só contas ativas e sem família; muda o papel; retirar revoga sessões e o acesso é imediato", async () => {
-      expect((await call("post", ids.root, "/admin/admins", { email: "ana@x.ao", role: "SUPPORT" })).status).toBe(409);
-      expect((await call("post", ids.root, "/admin/admins", { email: "pendente@x.ao", role: "SUPPORT" })).status).toBe(409);
-      expect((await call("post", ids.root, "/admin/admins", { email: "ninguem@x.ao", role: "SUPPORT" })).status).toBe(404);
-
-      const created = await call("post", ids.root, "/admin/admins", { email: "Novo.Admin@x.ao", role: "MODERATOR" });
+    it("convida sem tocar nas contas de família; muda o papel; retirar revoga sessões e o acesso é imediato", async () => {
+      const created = await call("post", ids.root, "/admin/admins", { email: "Novo.Admin@x.ao", name: "Novo", role: "MODERATOR" });
       expect(created.status).toBe(201);
-      expect(created.body).toMatchObject({ userId: ids.candidate, role: "MODERATOR" });
-      expect((await call("get", ids.candidate, "/admin/me")).body).toMatchObject({ role: "MODERATOR" });
+      const adminId = (created.body as { userId: string }).userId;
+      // ADR-041: conta nova e separada da de família com o mesmo e-mail.
+      expect(adminId).not.toBe(ids.candidate);
+      expect(created.body).toMatchObject({ role: "MODERATOR", status: "PENDING_VERIFICATION" });
+      expect(invited).toEqual(["novo.admin@x.ao"]);
+      expect((await call("get", adminId, "/admin/me")).status).toBe(403);
 
-      expect((await call("put", ids.root, `/admin/admins/${ids.candidate}`, { role: "SUPPORT" })).body).toMatchObject({ role: "SUPPORT" });
-      expect((await call("delete", ids.root, `/admin/admins/${ids.candidate}`)).status).toBe(204);
-      expect(revoked).toContain(ids.candidate);
-      expect((await call("get", ids.candidate, "/admin/me")).status).toBe(403);
+      await pool.query("UPDATE users SET status = 'ACTIVE' WHERE id = $1", [adminId]);
+      expect((await call("get", adminId, "/admin/me")).body).toMatchObject({ role: "MODERATOR" });
+      expect((await call("post", ids.root, "/admin/admins", { email: "novo.admin@x.ao", name: "Novo", role: "SUPPORT" })).status).toBe(409);
+
+      expect((await call("put", ids.root, `/admin/admins/${adminId}`, { role: "SUPPORT" })).body).toMatchObject({ role: "SUPPORT" });
+      expect((await call("delete", ids.root, `/admin/admins/${adminId}`)).status).toBe(204);
+      expect(revoked).toContain(adminId);
+      expect((await call("get", adminId, "/admin/me")).status).toBe(403);
+      expect((await call("put", ids.root, `/admin/admins/${adminId}`, { role: "SUPPORT" })).status).toBe(404);
+      expect((await pool.query("SELECT platform_role, admin_role FROM users WHERE id = $1", [ids.candidate])).rows).toEqual([{ platform_role: "NONE", admin_role: null }]);
       expect(await auditActions("ADMIN_ADMIN_REMOVE")).toHaveLength(1);
     });
 
@@ -270,9 +287,12 @@ describe("administração da plataforma (ADR-040, integração)", () => {
       expect((await call("put", ids.root, `/admin/admins/${ids.root}`, { role: "SUPPORT" })).status).toBe(403);
     });
 
-    it("o Suporte não suspende nem repõe o acesso de um administrador", async () => {
-      expect((await call("post", ids.support, `/admin/users/${ids.moderator}/suspend`, { reason: "x" })).status).toBe(403);
-      expect((await call("post", ids.support, `/admin/users/${ids.root}/reset-access`)).status).toBe(403);
+    it("/admin/users não age sobre administradores, seja quem for", async () => {
+      for (const who of [ids.support, ids.root]) {
+        expect((await call("post", who, `/admin/users/${ids.moderator}/suspend`, { reason: "x" })).status).toBe(404);
+        expect((await call("get", who, `/admin/users/${ids.moderator}`)).status).toBe(404);
+      }
+      expect((await call("post", ids.support, `/admin/users/${ids.root}/reset-access`)).status).toBe(404);
     });
 
     it("dois super admins a retirarem-se um ao outro em simultâneo deixam sempre um (bloqueio)", async () => {
@@ -283,8 +303,8 @@ describe("administração da plataforma (ADR-040, integração)", () => {
       const left = await pool.query("SELECT id FROM users WHERE admin_role = 'SUPER_ADMIN' AND status = 'ACTIVE'");
       expect(left.rows).toHaveLength(1);
       // Repõe o cenário para os testes seguintes.
-      await pool.query("UPDATE users SET platform_role='PLATFORM_ADMIN', admin_role='SUPER_ADMIN' WHERE id=$1", [ids.root]);
-      await pool.query("UPDATE users SET platform_role='NONE', admin_role=NULL WHERE id=$1", [second]);
+      await pool.query("UPDATE users SET admin_role='SUPER_ADMIN' WHERE id=$1", [ids.root]);
+      await pool.query("UPDATE users SET admin_role=NULL WHERE id=$1", [second]);
     });
   });
 

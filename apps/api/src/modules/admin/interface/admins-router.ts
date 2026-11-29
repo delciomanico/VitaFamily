@@ -17,13 +17,12 @@ const dto = (a: AdminAccountSummary) => ({ userId: a.userId, email: a.email, nam
 export function createAdminsRouter(useCases: AdminsUseCases): Router {
   const router = Router();
 
-  router.get("/admin/me", (_req, res, next) => {
-    try {
-      res.json(useCases.me(requireActor()));
-    } catch (error) {
-      next(error);
-    }
-  });
+  router.get(
+    "/admin/me",
+    asyncHandler(async (_req, res) => {
+      res.json(await useCases.me(requireActor()));
+    }),
+  );
 
   router.get(
     "/admin/admins",
@@ -35,7 +34,7 @@ export function createAdminsRouter(useCases: AdminsUseCases): Router {
   router.post(
     "/admin/admins",
     asyncHandler(async (req, res) => {
-      const created = await useCases.create(requireActor(), req.body as { email: string; role: string }, buildRequestContext(req));
+      const created = await useCases.create(requireActor(), req.body as { email: string; name: string; role: string }, buildRequestContext(req));
       res.status(201).json(dto(created));
     }),
   );
