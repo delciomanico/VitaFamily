@@ -28,6 +28,9 @@ function renderAt(path: string, userId: string) {
 
 const type = (label: string | RegExp, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } })
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+/** Só dentro das mensagens da conversa: a caixa de texto (ainda montada) tem o mesmo texto e desaparece ou esvazia a seguir. */
+const seeInThread = (text: string) =>
+  waitFor(() => expect(within(screen.getByRole('list', { name: 'Mensagens' })).getByText(text)).toBeInTheDocument())
 
 beforeEach(() => {
   resetDb()
@@ -145,17 +148,17 @@ describe('mensagens da equipa (ADR-040)', () => {
     type('Mensagem', 'Olá, precisa de ajuda?')
     click('Enviar')
     await waitFor(() => expect(admin.router.state.location.pathname).toMatch(/^\/admin\/support\/.+/))
-    expect(await screen.findByText('Olá, precisa de ajuda?')).toBeInTheDocument()
+    await seeInThread('Olá, precisa de ajuda?')
     expect((await platform.userSupport.inbox(USER)).unreadSupport).toBe(1)
     admin.unmount()
 
     renderAt('/app/support', USER)
     fireEvent.click(await screen.findByRole('button', { name: /Sobre a sua conta/ }))
-    expect(await screen.findByText('Olá, precisa de ajuda?')).toBeInTheDocument()
+    await seeInThread('Olá, precisa de ajuda?')
     await waitFor(async () => expect((await platform.userSupport.inbox(USER)).unreadSupport).toBe(0))
     type('Mensagem', 'Sim, obrigado.')
     click('Enviar')
-    expect(await screen.findByText('Sim, obrigado.')).toBeInTheDocument()
+    await seeInThread('Sim, obrigado.')
     expect((await platform.adminSupport.listThreads({ unread: true })).items).toHaveLength(1)
   })
 
