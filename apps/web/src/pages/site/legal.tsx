@@ -40,7 +40,14 @@ export function TermsContent() {
       <Block title="A sua conta">
         <p className="text-muted">
           É responsável pela confidencialidade da sua palavra-passe e pelos dados que regista. Os tutores respondem
-          pelos perfis de menores e dependentes que gerem.
+          pelos perfis dos dependentes que gerem.
+        </p>
+      </Block>
+      <Block title="Idade para ter acesso">
+        <p className="text-muted">
+          Não deve ser dado acesso à aplicação a quem não atingiu a maioridade (18 anos). Até lá, é o pai, a mãe ou o
+          tutor quem deve gerir a informação. Se, apesar disso, o acesso for dado, a responsabilidade é de quem o deu e
+          a {site.operator} não se responsabiliza, na medida permitida por lei.
         </p>
       </Block>
       <Block title="Clínicas">
