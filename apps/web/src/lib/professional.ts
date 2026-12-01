@@ -78,6 +78,7 @@ export const categoryLabel: Record<SpecialtyCategory, string> = { HEALTH: 'Saúd
 
 export const validationActionLabel: Record<ValidationAction, string> = {
   SUBMITTED: 'Submetido',
+  AUTO_APPROVED: 'Validado pela Ordem dos Médicos',
   APPROVED: 'Aprovado',
   REJECTED: 'Rejeitado',
   NEEDS_INFO: 'Informação pedida',

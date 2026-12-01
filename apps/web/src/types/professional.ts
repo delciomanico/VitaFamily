@@ -51,8 +51,19 @@ export interface ProfessionalProfile {
   statusChangedAt: string
   submittedAt?: string
   approvedAt?: string
+  /** Via de validação (BR-MKT-83): ausente até escolher; `ORDER_AUTOMATIC` = validado pela Ordem dos Médicos. */
+  validationMethod?: 'ORDER_AUTOMATIC' | 'MANUAL'
+  /** N.º de Ordem validado (só na via automática). */
+  orderNumber?: string
   specialties: Specialty[]
   requirements: { canSubmit: boolean; missing: ProfessionalRequirement[] }
+}
+
+/** Validação automática pela Ordem dos Médicos (UC-MKT-63, ADR-042). */
+export interface OrderValidationInput {
+  orderNumber: string
+  fullName: string
+  city: string
 }
 
 /** `null` apaga o campo opcional; `displayName`/`city` não aceitam `null` no contrato. */
@@ -201,7 +212,7 @@ export interface ProfessionalRegisterInput {
   termsVersion: string
 }
 
-export type ValidationAction = 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO' | 'SUSPENDED' | 'REACTIVATED' | 'EXPIRED'
+export type ValidationAction = 'SUBMITTED' | 'AUTO_APPROVED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO' | 'SUSPENDED' | 'REACTIVATED' | 'EXPIRED'
 
 export interface ValidationCase {
   id: string

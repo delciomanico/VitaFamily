@@ -1,13 +1,17 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowRight,
+  BadgeCheck,
   Building2,
   CalendarCheck,
   ClipboardCheck,
   FileText,
   HeartPulse,
   Lock,
+  MessageCircle,
   QrCode,
+  Tags,
+  UserRoundCheck,
 } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button'
 import { HeroMedia } from '@/components/ui/HeroMedia'
@@ -29,6 +33,14 @@ interface ProfessionalContent {
   images: string[]
   loginPath: string
   requestPath: string
+  requestLabel: string
+  loginLabel: string
+  /** Título e ícone do bloco das funções/vias. */
+  teamEyebrow: string
+  teamTitle: string
+  teamIcon: LucideIcon
+  stepsTitle: string
+  closing: string
   benefits: Point[]
   steps: { title: string; text: string }[]
   roles: { name: string; text: string }[]
@@ -45,6 +57,13 @@ const clinics: ProfessionalContent = {
   images: ['/images/site/consulta.webp', '/images/site/recepcao.webp'],
   loginPath: paths.clinicLogin,
   requestPath: paths.requestAccess('clinica'),
+  requestLabel: 'Solicitar acesso',
+  loginLabel: 'Entrar no portal',
+  teamEyebrow: 'Equipa',
+  teamTitle: 'Cada pessoa vê só o que precisa.',
+  teamIcon: Building2,
+  stepsTitle: 'Em quatro passos, com a nossa ajuda.',
+  closing: 'Pronto para ligar a sua clínica às famílias?',
   benefits: [
     { icon: CalendarCheck, title: 'Agenda e vagas', text: 'Horários por profissional, marcações diretas e fluxo do dia, com confirmação pedida 48 h e 24 h antes.' },
     { icon: QrCode, title: 'Ligação ao paciente', text: 'O paciente liga-se por código ou QR gerado na app. Sem consentimento, a clínica não vê nada.' },
@@ -77,6 +96,54 @@ const clinics: ProfessionalContent = {
   ],
 }
 
+const freelancers: ProfessionalContent = {
+  title: 'Profissionais',
+  eyebrow: 'Para profissionais de saúde e bem-estar',
+  headline: 'Atenda pacientes por conta própria, sem montar uma clínica.',
+  lead: 'Crie o seu perfil, defina serviços, preços e horários, e seja encontrado pelas famílias que usam o Vita Family.',
+  images: ['/images/site/consulta.webp', '/images/site/familia.webp'],
+  loginPath: paths.professionalLogin,
+  requestPath: paths.professionalRegister,
+  requestLabel: 'Criar conta de profissional',
+  loginLabel: 'Já tenho conta',
+  teamEyebrow: 'Validação da conta',
+  teamTitle: 'Confirmamos quem é, de duas formas.',
+  teamIcon: BadgeCheck,
+  stepsTitle: 'Em poucos minutos está pronto.',
+  closing: 'Pronto para atender as famílias do Vita Family?',
+  benefits: [
+    { icon: UserRoundCheck, title: 'Perfil público de confiança', text: 'Nome, especialidades e cidade visíveis às famílias, com a validação da sua conta à vista.' },
+    { icon: Tags, title: 'Os seus serviços e preços', text: 'Escolha o que oferece (presencial, vídeo, chamada ou chat), a duração e o preço em Kz. O pagamento combina-se diretamente com o paciente.' },
+    { icon: CalendarCheck, title: 'Horários e marcações', text: 'Defina os dias e as horas em que atende. As famílias marcam e você confirma, com lembretes automáticos.' },
+    { icon: MessageCircle, title: 'Conversas com as famílias', text: 'Responda a dúvidas antes da consulta, num chat simples e privado.' },
+    { icon: ClipboardCheck, title: 'Registos partilhados com consentimento', text: 'Veja o histórico que a família escolher partilhar consigo, só durante o tempo que ela decidir.' },
+    { icon: FileText, title: 'Avaliações verificadas', text: 'Só pacientes com consulta concluída avaliam. Sem avaliações compradas nem destaques pagos.' },
+  ],
+  steps: [
+    { title: 'Crie a conta', text: 'Com o seu e-mail. Confirmamos o endereço com um código.' },
+    { title: 'Valide a conta', text: 'Inscrito na Ordem dos Médicos? Escreva o n.º de Ordem e fica validado na hora. Outra profissão? Envie documentos.' },
+    { title: 'Configure o perfil', text: 'Defina serviços, preços e horários.' },
+    { title: 'Receba marcações', text: 'As famílias encontram-no e marcam. Você confirma.' },
+  ],
+  roles: [
+    { name: 'Pela Ordem dos Médicos (automática)', text: 'Para médicos e médicos dentistas inscritos. Consultamos o registo público da Ordem; se o n.º e o nome conferirem, o perfil é preenchido com o seu nome e as suas especialidades e a conta fica ativa.' },
+    { name: 'Com documentos (manual)', text: 'Para as restantes profissões de saúde e para bem-estar. Envia a identificação e a cédula ou certificado; um técnico da equipa analisa e aprova.' },
+  ],
+  privacy: [
+    'Só vê dados de saúde de uma família se ela os partilhar consigo, por marcação e por tempo limitado.',
+    'A sua conta é separada da conta de família e de qualquer outra: palavra-passe e sessão próprias.',
+    'Os seus documentos são guardados com antivírus e só a equipa de validação os pode abrir; cada acesso fica registado.',
+    'Pode suspender ou fechar o seu perfil quando quiser; o histórico das consultas mantém-se.',
+  ],
+  notYet: ['Faturação fiscal', 'Pagamentos dentro da app (o pagamento combina-se diretamente com o paciente)', 'Vídeo dentro da app (usa a sua ligação externa)'],
+  faq: [
+    { q: 'Preciso de ter uma clínica?', a: 'Não. O Vita Family é feito para profissionais independentes. Se trabalha numa clínica, também pode ter o seu próprio perfil.' },
+    { q: 'Como é validada a minha conta?', a: 'Se está inscrito na Ordem dos Médicos de Angola, basta o n.º de Ordem: confirmamos no registo público da Ordem. Caso contrário, envia documentos e um técnico da equipa aprova.' },
+    { q: 'E se o meu n.º de Ordem não for aceite?', a: 'Confirme o número e o nome como estão na carteira. Se continuar sem funcionar, use a validação manual com documentos.' },
+    { q: 'Quanto custa?', a: 'Fale connosco para conhecer as condições.' },
+  ],
+}
+
 function ProfessionalPage({ content }: { content: ProfessionalContent }) {
   usePageTitle(content.title)
   return (
@@ -90,10 +157,10 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
           <p className="mt-5 max-w-2xl text-xl md:text-2xl">{content.lead}</p>
           <div className="mt-8 flex flex-wrap gap-4">
             <ButtonLink to={content.requestPath} variant="secondary" size="lg" className="h-14 px-8 text-base">
-              Solicitar acesso
+              {content.requestLabel}
             </ButtonLink>
             <ButtonLink to={content.loginPath} variant="ghost" size="lg" className="h-14 px-8 text-base text-white hover:bg-white/15">
-              Entrar no portal
+              {content.loginLabel}
               <ArrowRight className="size-5" aria-hidden />
             </ButtonLink>
           </div>
@@ -129,7 +196,7 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
           <Reveal>
             <p className="text-base font-semibold tracking-wide text-primary uppercase">Como começar</p>
             <h2 className="mt-4 max-w-3xl text-4xl leading-[1.1] font-bold tracking-tight text-balance md:text-5xl">
-              Em quatro passos, com a nossa ajuda.
+              {content.stepsTitle}
             </h2>
           </Reveal>
           <ol className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
@@ -149,12 +216,12 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
       <section className="bg-surface-muted">
         <div className="mx-auto grid max-w-7xl gap-16 px-5 py-24 lg:grid-cols-2 lg:px-10 lg:py-32">
           <Reveal className="flex flex-col gap-6">
-            <p className="text-base font-semibold tracking-wide text-primary uppercase">Equipa</p>
-            <h2 className="text-4xl leading-[1.1] font-bold tracking-tight text-balance md:text-5xl">Cada pessoa vê só o que precisa.</h2>
+            <p className="text-base font-semibold tracking-wide text-primary uppercase">{content.teamEyebrow}</p>
+            <h2 className="text-4xl leading-[1.1] font-bold tracking-tight text-balance md:text-5xl">{content.teamTitle}</h2>
             <ul className="mt-2 flex flex-col gap-5">
               {content.roles.map((role) => (
                 <li key={role.name} className="flex gap-4">
-                  <Building2 className="mt-1 size-6 shrink-0 text-primary" aria-hidden />
+                  <content.teamIcon className="mt-1 size-6 shrink-0 text-primary" aria-hidden />
                   <span>
                     <span className="block text-xl font-semibold">{role.name}</span>
                     <span className="block text-lg text-muted">{role.text}</span>
@@ -181,7 +248,7 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
         <div className="mx-auto grid max-w-7xl gap-16 px-5 py-24 lg:grid-cols-2 lg:px-10 lg:py-32">
           <Reveal className="flex flex-col gap-5">
             <h2 className="text-3xl font-bold tracking-tight">Para ser transparentes</h2>
-            <p className="text-lg text-muted">O que o portal ainda não faz:</p>
+            <p className="text-lg text-muted">O que ainda não faz:</p>
             <ul className="flex flex-col gap-3 text-lg">
               {content.notYet.map((item) => (
                 <li key={item} className="rounded-2xl bg-surface-muted px-5 py-4">
@@ -210,11 +277,11 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
           <div className="relative mx-auto flex max-w-7xl flex-col items-start gap-8 overflow-hidden rounded-[2.5rem] bg-primary px-8 py-16 text-white md:px-16 md:py-20">
             <div aria-hidden className="absolute -right-24 -bottom-24 size-96 animate-drift rounded-full bg-white/10 blur-2xl" />
             <h2 className="relative max-w-3xl text-4xl leading-tight font-bold tracking-tight text-balance md:text-5xl">
-              Pronto para ligar a sua clínica às famílias?
+              {content.closing}
             </h2>
             <div className="relative flex flex-wrap gap-4">
               <ButtonLink to={content.requestPath} variant="secondary" size="lg" className="h-14 px-8 text-base">
-                Solicitar acesso
+                {content.requestLabel}
               </ButtonLink>
               <ButtonLink to={paths.contact} variant="ghost" size="lg" className="h-14 px-8 text-base text-white hover:bg-white/15">
                 Falar connosco
@@ -225,6 +292,10 @@ function ProfessionalPage({ content }: { content: ProfessionalContent }) {
       </section>
     </>
   )
+}
+
+export function FreelancersPage() {
+  return <ProfessionalPage content={freelancers} />
 }
 
 export function ClinicsPage() {

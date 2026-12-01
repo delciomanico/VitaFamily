@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, CircleCheck, FileBadge, MessageCircle, Send, Sparkles, Tags, UserPen, CalendarClock, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CircleCheck, ShieldCheck, FileBadge, MessageCircle, Send, Sparkles, Tags, UserPen, CalendarClock, type LucideIcon } from 'lucide-react'
 import { HeroBand, Sunrise } from '@/components/app/Sunrise'
 import { toneTile } from '@/lib/tones'
 import { cn } from '@/lib/cn'
@@ -19,7 +19,7 @@ import { useProfessionalProfile } from '@/hooks/useProfessionalProfile'
 import { errorMessage } from '@/lib/errors'
 import { formatLongDate, formatWhenLuanda, luandaDayISO } from '@/lib/format'
 import { requirementLabel, validationStatusHint } from '@/lib/professional'
-import { greeting, greetingName, missingDocuments, missingProfile } from '@/lib/professionalApp'
+import { greeting, greetingName, hasChosenManualValidation, missingDocuments, missingProfile } from '@/lib/professionalApp'
 import { paths } from '@/routes/paths'
 import { professionalBookingService } from '@/services/professionalBooking.service'
 import { professionalConversationService } from '@/services/professionalConversation.service'
@@ -78,7 +78,10 @@ export function ProfessionalHomePage() {
   const missing = profile.requirements.missing
   let step: NextStep | null = null
   if (rights.submit) {
-    if (missingProfile(missing)) {
+    // ADR-042: a conta nova começa por escolher a via de validação (automática pela Ordem ou manual com documentos).
+    if (profile.validationStatus === 'DRAFT' && !profile.validationMethod && !hasChosenManualValidation(profile.id)) {
+      step = { icon: ShieldCheck, title: 'Valide a sua conta', text: 'Se está inscrito na Ordem dos Médicos, é imediato. Caso contrário, envie documentos para a equipa analisar.', to: paths.professionalValidation, label: 'Escolher como validar' }
+    } else if (missingProfile(missing)) {
       step = { icon: UserPen, title: 'Complete o seu perfil', text: 'Diga-nos o seu nome, a cidade e a sua especialidade. Leva 2 minutos.', to: paths.professionalProfileEdit, label: 'Completar o perfil' }
     } else if (missingDocuments(missing)) {
       step = { icon: FileBadge, title: 'Carregue os seus documentos', text: 'Precisamos de ver a sua identificação e a sua cédula profissional.', to: paths.professionalCredentialNew, label: 'Carregar documentos' }

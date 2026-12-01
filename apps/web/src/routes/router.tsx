@@ -55,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: paths.requestAccessPattern, ...page(() => import('@/pages/site/RequestAccessPage'), 'RequestAccessPage') },
       { path: paths.partners, ...page(() => import('@/pages/site/PartnersPage'), 'PartnersPage') },
       { path: paths.partnersLegacy, element: <Navigate to={paths.partners} replace /> },
+      { path: paths.professionals, ...page(() => import('@/pages/site/ProfessionalPages'), 'FreelancersPage') },
       { path: paths.clinics, ...page(() => import('@/pages/site/ProfessionalPages'), 'ClinicsPage') },
       { path: paths.contact, ...page(() => import('@/pages/site/ContactPage'), 'ContactPage') },
       { path: paths.faq, ...page(() => import('@/pages/site/FaqPage'), 'FaqPage') },
@@ -403,6 +404,7 @@ export const routes: RouteObject[] = [
             element: <ProfessionalShell />,
             children: [
               { index: true, ...page(() => import('@/pages/professional/ProfessionalHomePage'), 'ProfessionalHomePage') },
+              { path: 'validacao', ...page(() => import('@/pages/professional/ProfessionalValidationPage'), 'ProfessionalValidationPage') },
               // Formulários (`children`): abrem como folha por cima do ecrã de baixo, que continua montado.
               {
                 path: 'perfil',

@@ -56,7 +56,7 @@ export function LandingPage() {
                 A saúde de toda a família, num só lugar.
               </h1>
               <p className="max-w-xl text-xl text-white md:text-2xl md:leading-9">
-                Medicação, consultas e exames de cada pessoa, ligados à sua clínica.
+                Medicação, consultas e exames de cada pessoa, e os profissionais de saúde que a acompanham.
               </p>
               <div className="flex flex-wrap gap-4 pt-2">
                 <ButtonLink to={paths.register} variant="secondary" size="lg" className={bigButton}>
@@ -81,7 +81,7 @@ export function LandingPage() {
       <ul className="grid bg-surface text-foreground shadow-overlay md:grid-cols-2 md:divide-x md:divide-border max-md:divide-y max-md:divide-border">
         {[
           [Users, 'Famílias', 'Organize a saúde de todos', '#familias'],
-          [Stethoscope, 'Clínicas', 'Agenda e pacientes ligados', paths.clinics],
+          [Stethoscope, 'Profissionais', 'Atenda por conta própria', paths.professionals],
         ].map(([Icon, title, text, href]) => {
           const I = Icon as typeof Users
           return (
@@ -117,7 +117,7 @@ export function LandingPage() {
             {[
               ['1', 'Crie a família', 'Adicione filhos, pais e outros dependentes numa só conta.'],
               ['2', 'Registe e seja lembrado', 'Receitas, consultas e exames com alertas na hora certa.'],
-              ['3', 'Ligue a clínica', 'Só partilha o que quiser, e pode retirar quando quiser.'],
+              ['3', 'Marque com um profissional', 'Só partilha o que quiser, e pode retirar quando quiser.'],
             ].map(([n, title, text], index) => (
               <li key={n}>
                 <Reveal delay={index * 120} className="flex flex-col gap-4">
@@ -148,7 +148,7 @@ export function LandingPage() {
             <ul className="flex flex-col gap-6">
               {[
                 [Pill, 'Medicação sem falhas', 'Alertas de toma e acompanhamento do tratamento.'],
-                [CalendarCheck, 'Consultas e exames', 'Marque na sua clínica e leve o histórico consigo.'],
+                [CalendarCheck, 'Consultas e exames', 'Marque com um profissional e leve o histórico consigo.'],
               ].map(([Icon, title, text]) => {
                 const I = Icon as typeof Pill
                 return (
@@ -173,17 +173,17 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Clínicas */}
+      {/* Profissionais independentes */}
       <section className="bg-surface-muted">
         <div className="mx-auto max-w-7xl px-5 py-24 lg:px-10 lg:py-36">
           <Reveal>
             <Eyebrow>Para profissionais</Eyebrow>
-            <Heading className="mt-4 max-w-3xl">Clínicas ligadas às famílias.</Heading>
+            <Heading className="mt-4 max-w-3xl">Profissionais independentes, perto das famílias.</Heading>
           </Reveal>
           <div className="mt-16 grid gap-8">
             <Reveal>
               <article
-                id="clinicas"
+                id="profissionais"
                 className="group flex h-full scroll-mt-24 flex-col overflow-hidden rounded-[2rem] bg-surface shadow-card transition-shadow duration-300 hover:shadow-overlay"
               >
                 <img
@@ -197,14 +197,14 @@ export function LandingPage() {
                 />
                 <div className="flex flex-1 flex-col gap-4 p-8 lg:p-10">
                   <Stethoscope className="size-8 text-primary" aria-hidden />
-                  <h3 className="text-3xl font-bold tracking-tight">Clínicas</h3>
-                  <p className="text-lg text-muted">Agenda, pacientes, exames e laudos, num portal simples.</p>
+                  <h3 className="text-3xl font-bold tracking-tight">Profissionais de saúde e bem-estar</h3>
+                  <p className="text-lg text-muted">Crie o seu perfil, defina serviços e horários e receba marcações. Médicos inscritos na Ordem validam a conta na hora.</p>
                   <div className="mt-auto flex flex-wrap gap-3 pt-4">
-                    <ButtonLink to={paths.clinics} size="lg">
-                      Saber mais
+                    <ButtonLink to={paths.professionalRegister} size="lg">
+                      Criar conta de profissional
                     </ButtonLink>
-                    <ButtonLink to={paths.clinicLogin} variant="secondary" size="lg">
-                      Entrar no portal
+                    <ButtonLink to={paths.professionals} variant="secondary" size="lg">
+                      Saber mais
                     </ButtonLink>
                   </div>
                 </div>

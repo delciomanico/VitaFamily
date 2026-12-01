@@ -27,3 +27,22 @@ const PROFILE_REQUIREMENTS: ProfessionalRequirement[] = ['DISPLAY_NAME', 'CITY',
 export const missingProfile = (missing: ProfessionalRequirement[]) => missing.some((item) => PROFILE_REQUIREMENTS.includes(item))
 export const missingDocuments = (missing: ProfessionalRequirement[]) => missing.some((item) => item.startsWith('CREDENTIAL_'))
 
+
+const MANUAL_KEY = (professionalId: string) => `vf.professional.manual.${professionalId}`
+
+/** O profissional escolheu a via manual (documentos): deixa de lhe ser pedida a escolha no Início. Só preferência do ecrã. */
+export function chooseManualValidation(professionalId: string): void {
+  try {
+    window.localStorage.setItem(MANUAL_KEY(professionalId), '1')
+  } catch {
+    /* sem armazenamento: a escolha volta a ser oferecida */
+  }
+}
+
+export function hasChosenManualValidation(professionalId: string): boolean {
+  try {
+    return window.localStorage.getItem(MANUAL_KEY(professionalId)) === '1'
+  } catch {
+    return false
+  }
+}

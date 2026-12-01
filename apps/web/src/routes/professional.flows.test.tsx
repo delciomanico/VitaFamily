@@ -52,9 +52,10 @@ describe('portal do profissional', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Dra\. Helena$/ })).toBeInTheDocument()
     expect(await screen.findByText('A preencher')).toBeInTheDocument()
-    // Um só próximo passo, com um só botão principal: primeiro o perfil.
+    // Um só próximo passo, com um só botão principal: conta nova começa por escolher a via de validação (ADR-042).
     expect(screen.getByRole('heading', { name: 'O que falta fazer' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Completar o perfil' })).toHaveAttribute('href', '/profissional/perfil/editar')
+    expect(screen.getByRole('link', { name: 'Escolher como validar' })).toHaveAttribute('href', '/profissional/validacao')
+    expect(screen.queryByRole('link', { name: 'Completar o perfil' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Enviar para validação/ })).not.toBeInTheDocument()
   })
 

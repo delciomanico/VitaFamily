@@ -72,6 +72,20 @@ describe('site público (F0.2)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
   })
 
+  it('os profissionais independentes têm página própria com registo e as duas vias de validação', async () => {
+    renderAt('/profissionais')
+    expect(await screen.findByRole('heading', { level: 1, name: /por conta própria/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Criar conta de profissional' })[0]).toHaveAttribute('href', '/profissional/registo')
+    expect(screen.getByText('Pela Ordem dos Médicos (automática)')).toBeInTheDocument()
+    expect(screen.getByText('Com documentos (manual)')).toBeInTheDocument()
+  })
+
+  it('a landing e o menu dão destaque aos profissionais, não às clínicas', async () => {
+    renderAt('/')
+    expect(await screen.findByRole('heading', { name: /Profissionais independentes, perto das famílias/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Profissionais/ }).some((link) => link.getAttribute('href') === '/profissionais')).toBe(true)
+  })
+
   it('as clínicas têm página própria com pedido de acesso', async () => {
     renderAt('/clinicas')
     expect(await screen.findByRole('heading', { level: 1, name: /agenda cheia/i })).toBeInTheDocument()

@@ -16,6 +16,7 @@ import { paths } from '@/routes/paths'
 
 const subjects = [
   'Apoio com a minha conta',
+  'Sou profissional e preciso de ajuda com a validação',
   'Quero ligar a minha clínica',
   'Outro assunto',
 ]
@@ -30,6 +31,7 @@ type FormValues = z.infer<typeof schema>
 
 const shortcuts = [
   { to: paths.faq, icon: CircleHelp, title: 'Perguntas frequentes', text: 'Respostas rápidas às dúvidas mais comuns.' },
+  { to: paths.professionalRegister, icon: Building2, title: 'Sou profissional', text: 'Crie a sua conta de profissional independente.' },
   { to: paths.requestAccess('clinica'), icon: Building2, title: 'Sou uma clínica', text: 'Peça acesso ao portal da clínica.' },
 ]
 
@@ -63,7 +65,7 @@ export function ContactPage() {
           <h1 className="mt-4 max-w-3xl text-4xl leading-[1.08] font-bold tracking-tight text-balance md:text-6xl">
             Fale com a nossa equipa.
           </h1>
-          <p className="mt-5 max-w-2xl text-xl md:text-2xl">Apoio, dúvidas ou interesse em ligar a sua clínica.</p>
+          <p className="mt-5 max-w-2xl text-xl md:text-2xl">Apoio, dúvidas ou interesse em atender no Vita Family.</p>
         </div>
       </section>
 

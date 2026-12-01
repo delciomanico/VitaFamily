@@ -9,6 +9,7 @@ import {
 } from '@/lib/professionalApiClient'
 import type {
   CredentialUploadInput,
+  OrderValidationInput,
   ProfessionalCredential,
   ProfessionalOffer,
   ProfessionalOfferInput,
@@ -60,6 +61,7 @@ const mockImpl = {
   downloadCredential: (credentialId: string): Promise<Blob> => mock.downloadProfessionalCredential(credentialId),
 
   submit: (): Promise<ProfessionalProfile> => mock.submitProfessionalForReview(),
+  validateByOrder: (input: OrderValidationInput): Promise<ProfessionalProfile> => mock.validateProfessionalByOrder(input),
 
   listOffers: (active?: boolean): Promise<ProfessionalOffer[]> => mock.listProfessionalOffers(active),
   createOffer: (input: ProfessionalOfferInput): Promise<ProfessionalOffer> => mock.createProfessionalOffer(input),
@@ -142,6 +144,7 @@ const apiImpl: typeof mockImpl = {
   downloadCredential: (credentialId) => professionalApiFetchBlob(`/credentials/${encodeURIComponent(credentialId)}/file`),
 
   submit: () => professionalApiFetch<ProfessionalProfile>('/submission', { method: 'POST' }),
+  validateByOrder: (input) => professionalApiFetch<ProfessionalProfile>('/validation/order', json('POST', input)),
 
   listOffers: (active) => professionalApiFetch<ProfessionalOffer[]>(`/offers${query({ active })}`),
   createOffer: (input) => professionalApiFetch<ProfessionalOffer>('/offers', json('POST', input)),

@@ -23,6 +23,8 @@ export const paths = {
   /** Endereço antigo da pesquisa de prestadores: redireciona. */
   partnersLegacy: '/parceiros',
   clinics: '/clinicas',
+  /** Página pública para profissionais independentes (ADR-042). */
+  professionals: '/profissionais',
   contact: '/contacto',
   faq: '/faq',
   termsPublic: '/termos',
@@ -132,6 +134,8 @@ export const paths = {
   /** Separador «Perfil» (lista de áreas); o passo a passo dos dados está em `professionalProfileEdit`. */
   professionalProfile: '/profissional/perfil',
   professionalProfileEdit: '/profissional/perfil/editar',
+  /** Escolha da via de validação: automática pela Ordem dos Médicos ou manual com documentos (ADR-042). */
+  professionalValidation: '/profissional/validacao',
   professionalCredentials: '/profissional/credenciais',
   professionalCredentialNew: '/profissional/credenciais/novo',
   professionalOffers: '/profissional/servicos',

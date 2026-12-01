@@ -9,8 +9,8 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/cn'
 import { paths } from '@/routes/paths'
 
-type Category = 'Famílias' | 'Clínicas' | 'Privacidade'
-const categories: Category[] = ['Famílias', 'Clínicas', 'Privacidade']
+type Category = 'Famílias' | 'Profissionais' | 'Clínicas' | 'Privacidade'
+const categories: Category[] = ['Famílias', 'Profissionais', 'Clínicas', 'Privacidade']
 
 interface Faq {
   category: Category
@@ -38,6 +38,21 @@ const faqs: Faq[] = [
     category: 'Famílias',
     q: 'Posso apagar a minha conta e os meus dados?',
     a: 'Sim. Pode exportar os dados e eliminar a conta, a família ou um membro, nas definições da app.',
+  },
+  {
+    category: 'Profissionais',
+    q: 'Preciso de ter uma clínica para usar o Vita Family?',
+    a: 'Não. É feito para profissionais independentes: cria a conta, define serviços, preços e horários e recebe marcações das famílias.',
+  },
+  {
+    category: 'Profissionais',
+    q: 'Como é validada a minha conta de profissional?',
+    a: 'Se está inscrito na Ordem dos Médicos de Angola, escreve o n.º de Ordem e o nome: confirmamos no registo público da Ordem e a conta fica ativa na hora. Para outras profissões, envia documentos e um técnico da equipa analisa e aprova.',
+  },
+  {
+    category: 'Profissionais',
+    q: 'O meu n.º de Ordem não foi aceite. E agora?',
+    a: 'Confirme o número e o nome completo como estão na carteira da Ordem. Se continuar sem funcionar, use a validação manual com documentos.',
   },
   {
     category: 'Clínicas',

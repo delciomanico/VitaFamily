@@ -42,6 +42,8 @@ export interface MockProfessional {
   statusChangedAt: string
   submittedAt?: string
   approvedAt?: string
+  validationMethod?: 'ORDER_AUTOMATIC' | 'MANUAL'
+  orderNumber?: string
   createdAt: string
   specialtyIds: string[]
   credentials: MockProfessionalCredential[]
@@ -171,6 +173,13 @@ export let professionalDb: ProfessionalDb = seed()
 export function resetProfessionalDb() {
   professionalDb = seed()
 }
+
+/** Registo da Ordem simulado (ADR-042): n.º → membro. `9999` está cancelado; `0001` é um n.º inexistente. */
+export const MOCK_ORDER_MEMBERS = [
+  { orderNumber: '1234', name: 'Joana Ferreira Domingos', status: 'inscrito', specialties: ['Pediatria'] },
+  { orderNumber: '5678', name: 'Carlos Manuel Sebastião', status: 'inscrito', specialties: [] as string[] },
+  { orderNumber: '9999', name: 'António Pedro Gonçalves', status: 'cancelado', specialties: ['Cardiologia'] },
+]
 
 export function newProfessional(email: string, password: string): MockProfessional {
   const rec = base({ id: proId('pro'), email, password, verified: false, createdAt: new Date().toISOString() })

@@ -6,6 +6,7 @@ import {
   MAX_PRICE_KZ,
   OFFER_DURATIONS,
   type CredentialUploadInput,
+  type OrderValidationInput,
   type ProfessionalCredential,
   type ProfessionalOffer,
   type ProfessionalOfferInput,
@@ -25,7 +26,7 @@ import {
   type ProfessionalTimeOffInput,
   type Specialty,
 } from '@/types/professional'
-import { DEMO_PROFESSIONAL_CODE, newProfessional, professionalDb, proId, type MockProfessional, type MockProfessionalCredential } from '../professionalDb'
+import { DEMO_PROFESSIONAL_CODE, MOCK_ORDER_MEMBERS, newProfessional, professionalDb, proId, type MockProfessional, type MockProfessionalCredential } from '../professionalDb'
 import { activeBookingsOverlapping, bookingHoldingSlot } from '../consultationsDb'
 import { respond, respondBlob } from '../respond'
 
@@ -168,6 +169,8 @@ function profileOf(record: MockProfessional): ProfessionalProfile {
     statusChangedAt: record.statusChangedAt,
     submittedAt: record.submittedAt,
     approvedAt: record.approvedAt,
+    validationMethod: record.validationMethod,
+    orderNumber: record.orderNumber,
     specialties,
     requirements: requirementsOf(record),
   }
@@ -321,11 +324,54 @@ export function submitProfessionalForReview(): Promise<ProfessionalProfile> {
     if (!editRights(record.validationStatus).submit) throw new AppError('INVALID_STATE_TRANSITION')
     if (requirementsOf(record).missing.length > 0) throw new AppError('VALIDATION_ERROR')
     const now = new Date().toISOString()
+    record.validationMethod = 'MANUAL'
     record.history.push({ id: proId('val'), action: 'SUBMITTED', fromStatus: record.validationStatus, toStatus: 'PENDING_REVIEW', actor: 'PROFESSIONAL', createdAt: now })
     record.validationStatus = 'PENDING_REVIEW'
     record.statusReason = undefined
     record.statusChangedAt = now
     record.submittedAt = now
+    return profileOf(record)
+  })
+}
+
+// ───── Validação pela Ordem dos Médicos (UC-MKT-63, ADR-042) ─────
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const words = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2)
+
+export function validateProfessionalByOrder(input: OrderValidationInput): Promise<ProfessionalProfile> {
+  return respond(() => {
+    const record = requireProfessional()
+    if (record.validationStatus !== 'DRAFT') throw new AppError('INVALID_STATE_TRANSITION')
+    // Segundo fator (ADR-042): documento de identificação enviado e sem vírus.
+    if (!record.credentials.some((c) => c.kind === 'IDENTITY' && c.scanStatus === 'CLEAN' && !isExpired(c))) throw new AppError('VALIDATION_ERROR')
+    const number = input.orderNumber.trim().toUpperCase()
+    if (!/^\d{1,6}(-[A-Z])?$/.test(number)) throw new AppError('VALIDATION_ERROR')
+    const member = MOCK_ORDER_MEMBERS.find((m) => m.orderNumber === number)
+    const typed = words(input.fullName)
+    const official = new Set(words(member?.name ?? ''))
+    // Mesma mensagem para qualquer falha (n.º inexistente, não inscrito, nome diferente).
+    if (!member || member.status !== 'inscrito' || typed.length < 2 || !typed.every((word) => official.has(word))) throw new AppError('VALIDATION_ERROR')
+    if (professionalDb.professionals.some((p) => p.id !== record.id && p.orderNumber === number)) throw new AppError('CONFLICT')
+    const names = member.specialties.length > 0 ? member.specialties : ['Clínico geral']
+    record.specialtyIds = names.map((name) => {
+      const found = professionalDb.specialties.find((s) => s.name.toLowerCase() === name.toLowerCase())
+      if (found) return found.id
+      const created = { id: proId('spc'), name, category: 'HEALTH' as const, active: true }
+      professionalDb.specialties.push(created)
+      return created.id
+    })
+    const now = new Date().toISOString()
+    record.displayName = member.name
+    record.city = input.city.trim()
+    record.validationMethod = 'ORDER_AUTOMATIC'
+    record.orderNumber = number
+    record.history.push({ id: proId('val'), action: 'AUTO_APPROVED', fromStatus: 'DRAFT', toStatus: 'APPROVED', actor: 'SYSTEM', createdAt: now })
+    record.validationStatus = 'APPROVED'
+    record.statusReason = undefined
+    record.statusChangedAt = now
+    record.submittedAt = now
+    record.approvedAt = now
     return profileOf(record)
   })
 }
