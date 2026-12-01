@@ -47,7 +47,7 @@ import { createDiscoveryModule } from "../modules/discovery/index.js";
 import { PgBossProfessionalNoticeQueue, createMessagingModule } from "../modules/messaging/index.js";
 import { PgBossShareNotices, createRecordSharingModule, createSharedRecordsReader } from "../modules/record-sharing/index.js";
 import { PgBossProfessionalNotices, PgBossProofScanQueue, createConsultationsModule, createProofUploadGuard, createSelfDealingGuard, type ConsultationsModule } from "../modules/consultations/index.js";
-import { PgBossCredentialScanQueue, ProfessionalSmtpMailer, createProfessionalsModule, parseProfessionalSigningKeys } from "../modules/professionals/index.js";
+import { OrmedOrderRegistry, PgBossCredentialScanQueue, ProfessionalSmtpMailer, createProfessionalsModule, parseProfessionalSigningKeys } from "../modules/professionals/index.js";
 import { createClinicPatientsModule, type ClinicPatientsModule } from "../modules/clinic-patients/index.js";
 
 /**
@@ -281,6 +281,7 @@ export function main(): void {
     storage,
     scanQueue: new PgBossCredentialScanQueue(boss),
     maxFileSizeBytes: config.UPLOAD_MAX_BYTES,
+    orderRegistry: new OrmedOrderRegistry(config.ORMED_REGISTRY_URL),
   });
   // MK2 (ADR-037, modules.md nota 36(a)): `discovery` lê profissionais SÓ pela porta `ProfessionalCatalog`, aqui ligada à raiz
   // `ProfessionalDirectory` (só `APPROVED`, dados públicos, lido em cada pedido). Sem `AccessPolicy` (dados públicos).

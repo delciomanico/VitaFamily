@@ -129,6 +129,8 @@ describe("integração: perfil, especialidades e submissão do profissional (MK1
         statusChangedAt: expect.any(String),
         submittedAt: null,
         approvedAt: null,
+        validationMethod: null,
+        orderNumber: null,
         specialties: [],
         requirements: { canSubmit: false, missing: ["DISPLAY_NAME", "CITY", "SPECIALTY"] },
       });

@@ -43,6 +43,7 @@ export async function registerDeleteFilesWorker(boss: PgBoss, handler: () => Pro
 export const EXPIRE_CREDENTIALS_QUEUE = "professionals.expire-credentials";
 export const GENERATE_SLOTS_QUEUE = "professionals.generate-slots";
 export const CLEANUP_QUEUE = "professionals.cleanup";
+export const REVALIDATE_ORDER_QUEUE = "professionals.revalidate-order";
 
 export async function registerDailyWorker(boss: PgBoss, queue: string, cron: string, handler: () => Promise<unknown>): Promise<string> {
   // `schedule` exige a fila criada (FK pgboss.schedule → pgboss.queue).

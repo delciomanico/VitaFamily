@@ -9078,6 +9078,50 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /professional-portal/validation/order:
+    post:
+      tags: [Professional Portal]
+      operationId: validateProfessionalByOrder
+      summary: "Validar a conta pela Ordem dos Médicos (via automática)."
+      description: "Autorização: PROFESSIONAL_ACCOUNT. UC-MKT-63, BR-MKT-82/83, ADR-042. Só em DRAFT. Exige antes um documento IDENTITY enviado e CLEAN (422 com errors[] CREDENTIAL_IDENTITY ou CREDENTIAL_SCAN_PENDING). Consulta o registo público da Ordem; se o n.º existir, estiver inscrito e o nome corresponder (Medicina ou Medicina Dentária), preenche displayName e especialidades, guarda o n.º e passa DRAFT → APPROVED (ValidationCase AUTO_APPROVED, ator SYSTEM). Falha de validação (n.º inexistente, não inscrito, nome diferente) ⇒ 422 com detail genérico e único; n.º já ligado a outra conta ⇒ 409 CONFLICT; registo da Ordem indisponível ⇒ 503; 5 tentativas/hora por conta."
+      security:
+        - professionalBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfessionalOrderValidationRequest" }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProfessionalProfile" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "INVALID_STATE_TRANSITION (não está em DRAFT) ou CONFLICT (n.º de Ordem já ligado a outra conta)"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '422':
+          description: "VALIDATION_ERROR"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '429':
+          description: "RATE_LIMITED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '503':
+          description: "SERVICE_UNAVAILABLE (registo da Ordem indisponível; sugerir a via manual)"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /professional-portal/offers:
     get:
       tags: [Professional Portal]
@@ -17466,6 +17510,8 @@ components:
         statusChangedAt: { type: string, format: date-time }
         submittedAt: { type: string, format: date-time, nullable: true }
         approvedAt: { type: string, format: date-time, nullable: true }
+        validationMethod: { type: string, nullable: true, enum: [ORDER_AUTOMATIC, MANUAL, null], description: "Via de validação (BR-MKT-83): nulo até escolher." }
+        orderNumber: { type: string, nullable: true, description: "N.º de Ordem validado (só na via automática); nunca exposto a famílias." }
         specialties:
           type: array
           items: { $ref: "#/components/schemas/Specialty" }
@@ -17477,6 +17523,14 @@ components:
             missing:
               type: array
               items: { $ref: "#/components/schemas/ProfessionalRequirement" }
+    ProfessionalOrderValidationRequest:
+      type: object
+      additionalProperties: false
+      required: [orderNumber, fullName, city]
+      properties:
+        orderNumber: { type: string, pattern: '^[0-9]{1,6}(-[A-Za-z])?$', maxLength: 10, description: "N.º de Ordem como na carteira (1234, 1234-A, 1234-E)." }
+        fullName: { type: string, minLength: 3, maxLength: 120, description: "Nome completo, como consta na Ordem." }
+        city: { type: string, minLength: 2, maxLength: 80 }
     ProfessionalProfilePatch:
       type: object
       additionalProperties: false
@@ -17626,7 +17680,7 @@ components:
         endsAt: { type: string, format: date-time }
     ValidationAction:
       type: string
-      enum: [SUBMITTED, APPROVED, REJECTED, NEEDS_INFO, SUSPENDED, REACTIVATED, EXPIRED]
+      enum: [SUBMITTED, AUTO_APPROVED, APPROVED, REJECTED, NEEDS_INFO, SUSPENDED, REACTIVATED, EXPIRED]
     ValidationCase:
       type: object
       required: [id, action, fromStatus, toStatus, actor, createdAt]

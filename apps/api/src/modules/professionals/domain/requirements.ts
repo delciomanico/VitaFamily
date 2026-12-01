@@ -40,6 +40,8 @@ export interface RequirementsInput {
   credentials: { kind: CredentialKind; scanStatus: ScanStatus; validUntil: string | null }[];
   /** Hoje em `Africa/Luanda`, `AAAA-MM-DD` (BR-MKT-31). */
   today: string;
+  /** Validado pela Ordem dos Médicos (BR-MKT-83): não exige credenciais carregadas. */
+  orderVerified?: boolean;
 }
 
 /** Categorias exigidas = união das categorias das especialidades ligadas (também as inativas: aperto seguro, OP-74). */
@@ -69,7 +71,7 @@ export function deriveRequirements(input: RequirementsInput): ProfessionalRequir
   let pending = false;
   let infected = false;
   let expired = false;
-  for (const kind of requiredKinds(input.specialties)) {
+  for (const kind of input.orderVerified ? [] : requiredKinds(input.specialties)) {
     const ofKind = input.credentials.filter((c) => c.kind === kind);
     if (ofKind.some((c) => c.scanStatus === "CLEAN" && !isCredentialExpired(c.validUntil, input.today))) {
       continue;

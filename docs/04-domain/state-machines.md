@@ -208,6 +208,7 @@ Decisão por defeito: a falta (`NO_SHOW`) aparece à família como "Cancelado" c
 ## Professional — validação (MK1, BR-MKT-15..21; contrato 2026-11-16)
 ```text
 DRAFT          → PENDING_REVIEW   [profissional submete; requisitos BR-MKT-16 cumpridos]            (ValidationCase SUBMITTED)
+DRAFT          → APPROVED         [validação automática pela Ordem dos Médicos, BR-MKT-82, ADR-042; ator SYSTEM] (AUTO_APPROVED; gera horários)
 NEEDS_INFO     → PENDING_REVIEW   [profissional volta a submeter]                                   (SUBMITTED)
 PENDING_REVIEW → APPROVED         [admin APPROVE; BR-MKT-16 cumprido]                               (APPROVED; gera horários)
 PENDING_REVIEW → REJECTED         [admin REJECT; motivo obrigatório]                                (REJECTED)
@@ -227,7 +228,7 @@ Tabela de decisões do admin (única via de decisão; o profissional só submete
 | `SUSPEND` | APPROVED | SUSPENDED | obrigatório |
 | `REACTIVATE` | SUSPENDED | APPROVED | opcional |
 
-Transições não listadas (p. ex. `DRAFT → APPROVED`, `SUSPENDED → NEEDS_INFO`, `REJECTED → APPROVED`, `APPROVED → PENDING_REVIEW` pelo profissional) ⇒ `INVALID_STATE_TRANSITION`. Cada transição escreve um `ValidationCase` na mesma transação, com bloqueio da linha do profissional (decisões concorrentes: a segunda falha). **Visibilidade:** só `APPROVED` (BR-MKT-19). **Escrita pelo profissional** por estado: `authorization.md` §10.2.
+Transições não listadas (p. ex. `DRAFT → APPROVED` por decisão do admin — só o sistema o faz, pela Ordem —, `SUSPENDED → NEEDS_INFO`, `REJECTED → APPROVED`, `APPROVED → PENDING_REVIEW` pelo profissional) ⇒ `INVALID_STATE_TRANSITION`. Cada transição escreve um `ValidationCase` na mesma transação, com bloqueio da linha do profissional (decisões concorrentes: a segunda falha). **Visibilidade:** só `APPROVED` (BR-MKT-19). **Escrita pelo profissional** por estado: `authorization.md` §10.2.
 
 ## ProfessionalCredential (scanStatus; BR-MKT-17)
 ```text

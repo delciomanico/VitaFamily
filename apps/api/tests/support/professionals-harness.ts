@@ -23,6 +23,8 @@ import { signClinicAccessToken } from "../../src/modules/clinics/domain/clinic-j
 import { createClinicActorContextMiddleware, createClinicBearerAuthSecurityHandler } from "../../src/modules/clinics/interface/clinic-portal-middleware.js";
 import { createTestRateLimiter } from "./rate-limiter-factory.js";
 import { InMemoryStorage } from "../../src/platform/storage/index.js";
+import { ServiceUnavailableError } from "../../src/platform/errors/index.js";
+import type { OrderMember, OrderRegistry } from "../../src/modules/professionals/index.js";
 import { createProfessionalsJobs, createProfessionalsModule, ProfessionalFakeMailer, type CredentialScanQueue, type CredentialScanner, type ProfessionalsJobs, type ProfessionalsModule } from "../../src/modules/professionals/index.js";
 import { openApiSpecPath } from "./openapi-spec.js";
 
@@ -40,6 +42,17 @@ export const INFECTED_MARKER = "EICAR-TEST-SIGNATURE";
 class FakeScanner implements CredentialScanner {
   scan(buffer: Buffer): Promise<"CLEAN" | "INFECTED"> {
     return Promise.resolve(buffer.includes(INFECTED_MARKER) ? "INFECTED" : "CLEAN");
+  }
+}
+/** Registo da Ordem de teste (ADR-042): `members` devolvidos tal como o site (todos os que «contêm» o n.º); `down` simula indisponibilidade. */
+export class FakeOrderRegistry implements OrderRegistry {
+  members: OrderMember[] = [];
+  down = false;
+  calls = 0;
+  findByOrderNumber(orderNumber: string): Promise<OrderMember[]> {
+    this.calls += 1;
+    if (this.down) return Promise.reject(new ServiceUnavailableError({ detail: "indisponível" }));
+    return Promise.resolve(this.members.filter((m) => m.orderNumber.startsWith(orderNumber)));
   }
 }
 class RecordingQueue implements CredentialScanQueue {
@@ -74,6 +87,8 @@ function logSinkToWritable(sink: LogSink): Writable {
 }
 
 export interface ProfessionalsHarness {
+  /** Registo da Ordem simulado (ADR-042). */
+  orderRegistry: FakeOrderRegistry;
   storage: InMemoryStorage;
   /** Casos de uso dos jobs (antivírus, outbox de ficheiros). */
   jobs: ProfessionalsJobs;
@@ -127,7 +142,8 @@ export async function startProfessionalsHarness(overrides: Partial<Parameters<ty
   const mailer = new ProfessionalFakeMailer();
   const storage = new InMemoryStorage();
   const queue = new RecordingQueue();
-  const jobs = createProfessionalsJobs({ db, audit, clock, logger, storage, scanner: new FakeScanner(), scanQueue: queue });
+  const orderRegistry = new FakeOrderRegistry();
+  const jobs = createProfessionalsJobs({ db, audit, clock, logger, storage, scanner: new FakeScanner(), scanQueue: queue, orderRegistry });
   const module = createProfessionalsModule({
     db,
     audit,
@@ -142,6 +158,7 @@ export async function startProfessionalsHarness(overrides: Partial<Parameters<ty
     appBaseUrl: "https://vitafamily.cassfrei.com",
     storage,
     scanQueue: queue,
+    orderRegistry,
     ...overrides,
   });
 
@@ -203,6 +220,7 @@ export async function startProfessionalsHarness(overrides: Partial<Parameters<ty
   const harness: ProfessionalsHarness = {
     container,
     storage,
+    orderRegistry,
     jobs,
     scanQueue: queue.jobs,
     async runScans() {

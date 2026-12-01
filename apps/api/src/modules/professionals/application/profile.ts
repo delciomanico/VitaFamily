@@ -39,6 +39,8 @@ export interface ProfessionalProfileView {
   statusChangedAt: Date;
   submittedAt: Date | null;
   approvedAt: Date | null;
+  validationMethod: "ORDER_AUTOMATIC" | "MANUAL" | null;
+  orderNumber: string | null;
   specialties: { id: string; name: string; category: "HEALTH" | "WELLNESS" }[];
   requirements: { canSubmit: boolean; missing: ProfessionalRequirement[] };
 }
@@ -59,10 +61,11 @@ export async function computeMissing<Trx>(
     specialties: specialties.map((s) => ({ category: s.category, active: s.active })),
     credentials,
     today: luandaToday(deps.clock.now()),
+    orderVerified: record.orderVerifiedAt !== null,
   });
 }
 
-async function buildView<Trx>(
+export async function buildView<Trx>(
   deps: ProfessionalsDeps<Trx>,
   trx: Trx,
   record: ProfessionalRecord,
@@ -83,6 +86,8 @@ async function buildView<Trx>(
     statusChangedAt: record.statusChangedAt,
     submittedAt: record.submittedAt,
     approvedAt: record.approvedAt,
+    validationMethod: record.validationMethod,
+    orderNumber: record.orderNumber,
     specialties: specialties.map((s) => ({ id: s.id, name: s.name, category: s.category })),
     requirements: {
       canSubmit: canWrite(record.validationStatus, "EDIT_IDENTITY") && missing.length === 0,
@@ -219,6 +224,7 @@ export function createSubmitUseCase<Trx>(deps: ProfessionalsDeps<Trx>) {
           { detail: "Faltam requisitos para submeter." },
         );
       }
+      await deps.profileRepo.setValidationMethodManual(trx, record.id, now);
       await deps.profileRepo.updateStatus(
         trx,
         record.id,

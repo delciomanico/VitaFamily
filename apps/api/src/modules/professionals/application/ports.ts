@@ -8,6 +8,7 @@ import type { ProfessionalAccount, ProfessionalRef } from "../domain/account.js"
 import type { OfferMethod, OfferPatchFields } from "../domain/offer.js";
 import type { ProfilePatch } from "../domain/profile.js";
 import type { CredentialKind, ScanStatus, SpecialtyCategory } from "../domain/requirements.js";
+import type { OrderMember } from "../domain/order.js";
 import type { ProfessionalValidationStatus, ValidationAction, ValidationActor } from "../domain/validation-status.js";
 import type { ProfessionalSigningKey } from "../domain/jwt.js";
 import type { RateLimiter } from "../../../platform/rate-limit/async.js";
@@ -144,6 +145,8 @@ export interface SpecialtyRepository<Trx> {
   countProfessionals(trx: Trx, id: string): Promise<number>;
   /** Existe outra especialidade (diferente de `excludeId`) com o mesmo nome sem distinção de maiúsculas. */
   existsByNameLower(trx: Trx, name: string, excludeId?: string): Promise<boolean>;
+  /** Especialidade pelo nome (sem distinção de maiúsculas). */
+  findByNameLower(trx: Trx, name: string): Promise<SpecialtyRecord | null>;
 }
 
 /** Linha completa do profissional (perfil + estado de validação). */
@@ -159,7 +162,26 @@ export interface ProfessionalRecord {
   statusChangedAt: Date;
   submittedAt: Date | null;
   approvedAt: Date | null;
+  validationMethod: "ORDER_AUTOMATIC" | "MANUAL" | null;
+  orderNumber: string | null;
+  orderRegion: string | null;
+  orderVerifiedAt: Date | null;
+  orderCheckedAt: Date | null;
   createdAt: Date;
+}
+
+/** Consulta pública da Ordem dos Médicos (ADR-042). Indisponível/lento/forma inesperada ⇒ `ServiceUnavailableError`. */
+export interface OrderRegistry {
+  /** Todos os registos que a pesquisa devolve para o n.º (inclui `1234-A`, `1234-E`): o chamador escolhe a correspondência exata. */
+  findByOrderNumber(orderNumber: string): Promise<OrderMember[]>;
+}
+
+export interface OrderValidationChange {
+  displayName: string;
+  city: string;
+  orderNumber: string;
+  orderRegion: string | null;
+  verifiedAt: Date;
 }
 
 export interface LinkedSpecialty {
@@ -192,6 +214,16 @@ export interface ProfessionalProfileRepository<Trx> {
   findByIdForUpdate(trx: Trx, professionalId: string): Promise<ProfessionalRecord | null>;
   updateFields(trx: Trx, professionalId: string, changes: ProfilePatch, now: Date): Promise<void>;
   updateStatus(trx: Trx, professionalId: string, change: StatusChange, now: Date): Promise<void>;
+  /** Grava a via manual escolhida ao submeter. */
+  setValidationMethodManual(trx: Trx, professionalId: string, now: Date): Promise<void>;
+  /** Grava nome, cidade e dados da Ordem (via automática). */
+  applyOrderValidation(trx: Trx, professionalId: string, change: OrderValidationChange, now: Date): Promise<void>;
+  /** Reconfirmou-se a inscrição na Ordem. */
+  markOrderChecked(trx: Trx, professionalId: string, now: Date): Promise<void>;
+  /** A inscrição deixou de estar em vigor: apaga os dados da Ordem e passa à via manual (os requisitos voltam a exigir credenciais). */
+  clearOrderValidation(trx: Trx, professionalId: string, now: Date): Promise<void>;
+  /** O n.º de Ordem (maiúsculas) já está ligado a algum profissional? */
+  orderNumberTaken(trx: Trx, orderNumber: string): Promise<boolean>;
   listSpecialties(trx: Trx, professionalId: string): Promise<LinkedSpecialty[]>;
   /** Especialidades pelos ids com `FOR SHARE` (uma desativação/alteração de categoria concorrente espera); devolve só as que existem. */
   lockSpecialtiesByIds(trx: Trx, ids: string[]): Promise<LinkedSpecialty[]>;
@@ -356,6 +388,8 @@ export interface MaintenanceRepository<Trx> {
   deleteExpiredSessions(trx: Trx, before: Date): Promise<number>;
   /** Credenciais `PENDING` criadas antes de `before` (o antivírus não correu: fila perdida ou worker em baixo). */
   listStalePendingCredentialIds(trx: Trx, before: Date): Promise<string[]>;
+  /** `APPROVED` validados pela Ordem e não reconfirmados desde `before`, os mais antigos primeiro. */
+  listOrderRevalidationCandidates(trx: Trx, before: Date, limit: number): Promise<string[]>;
 }
 
 /** Gancho de aprovação (BR-MKT-25): gera os horários das regras existentes na mesma transação; implementado na fatia S9. */
@@ -580,6 +614,7 @@ export interface ProfessionalsDeps<Trx> {
   /** `UPLOAD_MAX_BYTES` (≤ 10 MB, BR-MKT-17). */
   maxFileSizeBytes: number;
   rateLimiter: RateLimiter;
+  orderRegistry: OrderRegistry;
   signingKeys: ProfessionalSigningKey[];
   accessTtlSeconds: number;
   refreshTtlMs: number;

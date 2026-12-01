@@ -12,7 +12,7 @@ import type { AuditModule } from "../audit/index.js";
 import { createForgotPasswordUseCase } from "./application/forgot-password.js";
 import { createLoginUseCase } from "./application/login.js";
 import { createLogoutUseCase } from "./application/logout.js";
-import type { CredentialScanQueue, CredentialScanner, ProfessionalMailer, ProfessionalsDeps } from "./application/ports.js";
+import type { OrderRegistry, CredentialScanQueue, CredentialScanner, ProfessionalMailer, ProfessionalsDeps } from "./application/ports.js";
 import { createRefreshUseCase } from "./application/refresh.js";
 import { createRegisterUseCase } from "./application/register.js";
 import { createResendVerificationUseCase } from "./application/resend-verification.js";
@@ -55,10 +55,11 @@ import { reconcileSchedule } from "./application/schedule-sync.js";
 import { KyselyScheduleRuleRepository, KyselySlotRepository, KyselyTimeOffRepository } from "./infrastructure/schedule-repo.js";
 import { createScheduleRouter } from "./interface/schedule-router.js";
 import { createProfessionalDirectory, type ProfessionalDirectoryOf } from "./application/directory.js";
-import { createCleanupUseCase, createExpireCredentialsUseCase, createGenerateSlotsUseCase } from "./application/maintenance-jobs.js";
+import { createCleanupUseCase, createExpireCredentialsUseCase, createGenerateSlotsUseCase, createRevalidateOrderUseCase } from "./application/maintenance-jobs.js";
 import { KyselyDirectoryRepository, KyselyMaintenanceRepository } from "./infrastructure/directory-repo.js";
-import { CLEANUP_QUEUE, EXPIRE_CREDENTIALS_QUEUE, GENERATE_SLOTS_QUEUE, registerDailyWorker } from "./infrastructure/jobs.js";
+import { CLEANUP_QUEUE, EXPIRE_CREDENTIALS_QUEUE, GENERATE_SLOTS_QUEUE, REVALIDATE_ORDER_QUEUE, registerDailyWorker } from "./infrastructure/jobs.js";
 import { createCredentialsRouter } from "./interface/credentials-router.js";
+import { createValidateByOrderUseCase } from "./application/order-validation.js";
 import { createProfileRouter } from "./interface/profile-router.js";
 import { KyselySpecialtyRepository } from "./infrastructure/specialty-repo.js";
 import { createProfessionalActorContextMiddleware, createProfessionalBearerAuthSecurityHandler } from "./interface/middleware.js";
@@ -70,6 +71,9 @@ export { ProfessionalSmtpMailer } from "./infrastructure/mailer-smtp.js";
 export { ProfessionalFakeMailer } from "./infrastructure/mailer-fake.js";
 export type { ProfessionalMailer, CredentialScanner, CredentialScanQueue, BookingFactsRow } from "./application/ports.js";
 export type { PublicProfessionalProfile, BookableSlot, DirectoryQuery, ProfessionalFacts, FactsQuery } from "./application/directory.js";
+export { OrmedOrderRegistry } from "./infrastructure/ormed-registry.js";
+export type { OrderRegistry } from "./application/ports.js";
+export type { OrderMember } from "./domain/order.js";
 export { CredentialClamAvScanner } from "./infrastructure/clamav-client.js";
 export { PgBossCredentialScanQueue } from "./infrastructure/jobs.js";
 
@@ -96,6 +100,8 @@ export interface ProfessionalsModuleDeps {
   storage: Storage;
   /** Fila do antivírus das credenciais (pg-boss em produção). */
   scanQueue: CredentialScanQueue;
+  /** Consulta pública da Ordem dos Médicos (ADR-042); `OrmedOrderRegistry` em produção, simulada nos testes. */
+  orderRegistry: OrderRegistry;
   /** `UPLOAD_MAX_BYTES` (omissão 10 MB; BR-MKT-17). */
   maxFileSizeBytes?: number;
 }
@@ -160,6 +166,7 @@ export function createProfessionalsModule(deps: ProfessionalsModuleDeps): Profes
     scanQueue: deps.scanQueue,
     maxFileSizeBytes: deps.maxFileSizeBytes ?? MAX_FILE_BYTES,
     rateLimiter: deps.rateLimiter,
+    orderRegistry: deps.orderRegistry,
     signingKeys: deps.signingKeys,
     accessTtlSeconds: deps.accessTtlSeconds,
     refreshTtlMs: deps.refreshTtlMs,
@@ -232,6 +239,7 @@ export function createProfessionalsModule(deps: ProfessionalsModuleDeps): Profes
       updateMe: createUpdateMeUseCase(useCaseDeps),
       setSpecialties: createSetSpecialtiesUseCase(useCaseDeps),
       submit: createSubmitUseCase(useCaseDeps),
+      validateByOrder: createValidateByOrderUseCase(useCaseDeps),
     }),
   );
 
@@ -252,6 +260,8 @@ export interface ProfessionalsWorkerModuleDeps {
   scanner: CredentialScanner;
   /** Para voltar a enfileirar credenciais `PENDING` sem antivírus (job `cleanup`). */
   scanQueue: CredentialScanQueue;
+  /** Consulta da Ordem para o job `revalidate-order` (ADR-042); sem ela o job não faz nada. */
+  orderRegistry?: OrderRegistry;
 }
 
 export interface ProfessionalsJobs {
@@ -263,6 +273,8 @@ export interface ProfessionalsJobs {
   expireCredentials: () => Promise<{ expired: number }>;
   /** `professionals.generate-slots` (diário, BR-MKT-25). */
   generateSlots: ReturnType<typeof createGenerateSlotsUseCase<Kysely<Database>>>;
+  /** `professionals.revalidate-order` (diário, OP-152). */
+  revalidateOrder: () => Promise<{ checked: number; lapsed: number; skipped: number }>;
   /** `professionals.cleanup` (diário). */
   cleanup: () => Promise<{ tokens: number; sessions: number; rescans: number }>;
 }
@@ -289,12 +301,14 @@ export function createProfessionalsJobs(deps: ProfessionalsWorkerModuleDeps): Pr
     slotRepo: new KyselySlotRepository(),
     maintenanceRepo: new KyselyMaintenanceRepository(),
     scanQueue: deps.scanQueue,
+    ...(deps.orderRegistry ? { orderRegistry: deps.orderRegistry } : {}),
   };
   return {
     scanCredential: createScanCredentialUseCase(jobDeps),
     deleteFiles: createDeleteFilesUseCase(jobDeps),
     expireCredentials: createExpireCredentialsUseCase(maintenanceDeps),
     generateSlots: createGenerateSlotsUseCase(maintenanceDeps),
+    revalidateOrder: createRevalidateOrderUseCase(maintenanceDeps),
     cleanup: createCleanupUseCase(maintenanceDeps),
   };
 }
@@ -327,6 +341,7 @@ export function createProfessionalsWorkerModule(deps: ProfessionalsWorkerModuleD
       await registerDeleteFilesWorker(deps.boss, jobs.deleteFiles);
       await registerDailyWorker(deps.boss, EXPIRE_CREDENTIALS_QUEUE, "30 2 * * *", jobs.expireCredentials);
       await registerDailyWorker(deps.boss, GENERATE_SLOTS_QUEUE, "40 2 * * *", jobs.generateSlots);
+      await registerDailyWorker(deps.boss, REVALIDATE_ORDER_QUEUE, "20 3 * * *", jobs.revalidateOrder);
       await registerDailyWorker(deps.boss, CLEANUP_QUEUE, "10 3 * * *", jobs.cleanup);
     },
   };

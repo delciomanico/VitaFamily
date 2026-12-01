@@ -32,6 +32,13 @@
 - **Alternativos:** faltam requisitos ⇒ `422` com a lista (`errors[]`); já em análise/aprovado ⇒ `INVALID_STATE_TRANSITION`; credencial ainda `PENDING` no antivírus ⇒ falta `CREDENTIAL_SCAN_PENDING`.
 - **Pós-condição:** `ValidationCase SUBMITTED`; auditoria `PROFESSIONAL_SUBMIT`.
 
+### UC-MKT-63 Validar a conta pela Ordem dos Médicos (via automática)
+- **Ator:** profissional (médico inscrito na Ordem dos Médicos de Angola) · **BR:** MKT-82, MKT-83 · **ADR:** 042
+- **Pré-condição:** conta com e-mail verificado, estado `DRAFT` e documento de identificação já enviado e verificado (segundo fator). Depois de verificar o e-mail a app oferece **duas vias**: «Sou médico inscrito na Ordem» (automática) ou «Enviar documentos» (manual, UC-MKT-04/05).
+- **Fluxo:** indica n.º de Ordem, nome completo e cidade → a API consulta o registo público da Ordem → confirma inscrição ativa, profissão Medicina e nome → preenche nome e especialidades, guarda o n.º → estado `APPROVED` → o profissional entra no portal com todas as funcionalidades.
+- **Alternativos:** dados não conferem ⇒ `422` genérico («Não foi possível validar com estes dados»), sugere rever ou usar a via manual; n.º já usado por outra conta ⇒ `409`; registo indisponível ⇒ `503` + via manual; fora de `DRAFT` ⇒ `INVALID_STATE_TRANSITION`; 5 tentativas/hora.
+- **Pós-condição:** `ValidationCase AUTO_APPROVED` (ator `SYSTEM`); auditoria `PROFESSIONAL_ORDER_VALIDATE`.
+
 ### UC-MKT-06 Validar um profissional (admin)
 - **Ator:** Platform Admin · **FR:** MKT-04, MKT-09 · **BR:** MKT-15, MKT-16, MKT-17, MKT-18
 - **Fluxo:** **Administração → Profissionais** (fila `PENDING_REVIEW`, mais antigo primeiro; filtro por estado, categoria e pesquisa) → abre o detalhe (e-mail, perfil, especialidades, credenciais, histórico) → descarrega cada credencial (auditado) → decide: **Aprovar**; **Rejeitar** (motivo); **Pedir informação** (motivo) → o profissional vê o estado e o motivo.

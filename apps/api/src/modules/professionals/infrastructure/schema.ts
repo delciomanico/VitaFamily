@@ -57,6 +57,11 @@ export interface ProfessionalsTable {
   status_changed_at: Timestamp;
   submitted_at: Nullable<Date>;
   approved_at: Nullable<Date>;
+  validation_method: Nullable<"ORDER_AUTOMATIC" | "MANUAL">;
+  order_number: Nullable<string>;
+  order_region: Nullable<string>;
+  order_verified_at: Nullable<Date>;
+  order_checked_at: Nullable<Date>;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -95,7 +100,7 @@ export interface ProfessionalCredentialsTable {
 export interface ValidationCasesTable {
   id: string;
   professional_id: string;
-  action: "SUBMITTED" | "APPROVED" | "REJECTED" | "NEEDS_INFO" | "SUSPENDED" | "REACTIVATED" | "EXPIRED";
+  action: "SUBMITTED" | "AUTO_APPROVED" | "APPROVED" | "REJECTED" | "NEEDS_INFO" | "SUSPENDED" | "REACTIVATED" | "EXPIRED";
   from_status: ProfessionalStatus;
   to_status: ProfessionalStatus;
   actor: "PROFESSIONAL" | "PLATFORM_ADMIN" | "SYSTEM";

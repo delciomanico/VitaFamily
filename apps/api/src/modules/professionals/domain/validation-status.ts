@@ -12,7 +12,7 @@ export const PROFESSIONAL_VALIDATION_STATUSES = ["DRAFT", "PENDING_REVIEW", "NEE
 export type ProfessionalValidationStatus = (typeof PROFESSIONAL_VALIDATION_STATUSES)[number];
 
 export type ProfessionalDecision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REACTIVATE";
-export type ValidationAction = "SUBMITTED" | "APPROVED" | "REJECTED" | "NEEDS_INFO" | "SUSPENDED" | "REACTIVATED" | "EXPIRED";
+export type ValidationAction = "SUBMITTED" | "AUTO_APPROVED" | "APPROVED" | "REJECTED" | "NEEDS_INFO" | "SUSPENDED" | "REACTIVATED" | "EXPIRED";
 export type ValidationActor = "PROFESSIONAL" | "PLATFORM_ADMIN" | "SYSTEM";
 
 export interface Transition {
@@ -58,6 +58,14 @@ export function submitTransition(from: ProfessionalValidationStatus): Transition
     throw new InvalidStateTransitionError();
   }
   return { from, to: "PENDING_REVIEW", action: "SUBMITTED", actor: "PROFESSIONAL", reasonRequired: false, requiresRequirements: true };
+}
+
+/** Validação automática pela Ordem (BR-MKT-82, ADR-042): só `DRAFT` → `APPROVED`, ator `SYSTEM`, sem motivo. */
+export function orderApprovalTransition(from: ProfessionalValidationStatus): Transition {
+  if (from !== "DRAFT") {
+    throw new InvalidStateTransitionError();
+  }
+  return { from, to: "APPROVED", action: "AUTO_APPROVED", actor: "SYSTEM", reasonRequired: false, requiresRequirements: false };
 }
 
 /** Caducidade (BR-MKT-21): só `APPROVED` → `NEEDS_INFO`, ator `SYSTEM`, motivo fixo. */

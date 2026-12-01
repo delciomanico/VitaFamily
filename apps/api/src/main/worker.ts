@@ -14,7 +14,7 @@ import { createUsersModule } from "../modules/users/index.js";
 import { createFamiliesModule, SmtpMailer as FamiliesSmtpMailer } from "../modules/families/index.js";
 import { createAccessModule } from "../modules/access/index.js";
 import { SmtpProfessionalMailer, createMessagingWorkerModule } from "../modules/messaging/index.js";
-import { CredentialClamAvScanner, PgBossCredentialScanQueue, createProfessionalsWorkerModule } from "../modules/professionals/index.js";
+import { CredentialClamAvScanner, OrmedOrderRegistry, PgBossCredentialScanQueue, createProfessionalsWorkerModule } from "../modules/professionals/index.js";
 import { SmtpShareNoticeMailer, createRecordSharingWorkerModule } from "../modules/record-sharing/index.js";
 import { ProofClamAvScanner, SmtpProfessionalNoticeMailer, createConsultationsWorkerModule, PgBossProofScanQueue } from "../modules/consultations/index.js";
 import { ClamAvScanner, createDocumentsWorkerModule } from "../modules/documents/index.js";
@@ -152,6 +152,7 @@ export function main(): void {
     storage,
     scanQueue: new PgBossCredentialScanQueue(boss),
     scanner: new CredentialClamAvScanner({ host: config.CLAMAV_HOST, port: config.CLAMAV_PORT }),
+    orderRegistry: new OrmedOrderRegistry(config.ORMED_REGISTRY_URL),
     boss,
   });
 

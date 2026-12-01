@@ -35,6 +35,11 @@ export class KyselySpecialtyRepository implements SpecialtyRepository<Kysely<Dat
     return row ?? null;
   }
 
+  async findByNameLower(trx: Kysely<Database>, name: string): Promise<SpecialtyRecord | null> {
+    const row = await trx.selectFrom("specialties").select(["id", "name", "category", "active"]).where(sql<boolean>`lower(name) = lower(${name})`).executeTakeFirst();
+    return row ?? null;
+  }
+
   async update(trx: Kysely<Database>, id: string, changes: SpecialtyChanges): Promise<void> {
     await trx
       .updateTable("specialties")

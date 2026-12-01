@@ -1873,6 +1873,14 @@ As rotas `/clinic-portal/*` usam um **token distinto** do de User: `Authorizatio
 - **ERRORS:** `UNAUTHENTICATED`, `RATE_LIMITED`
 - **BUSINESS RULES:** BR-MKT-13. Reutilização ⇒ cadeia revogada; `PROFESSIONAL_REFRESH_REUSE_DETECTED`.
 
+### `POST /professional-portal/validation/order`  — validateProfessionalByOrder
+- **AUTHORIZATION:** PROFESSIONAL_ACCOUNT
+- **DESCRIPTION:** Validação automática pela Ordem dos Médicos de Angola (via automática; a manual é `POST /professional-portal/submission`).
+- **REQUEST:** `ProfessionalOrderValidationRequest` (`orderNumber`, `fullName`, `city`)
+- **RESPONSE:** `200` `ProfessionalProfile` (já `APPROVED`)
+- **ERRORS:** `VALIDATION_ERROR` (n.º inexistente, não inscrito ou nome diferente — mensagem única), `CONFLICT` (n.º já ligado a outra conta), `INVALID_STATE_TRANSITION` (não está em `DRAFT`), `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `UNAUTHENTICATED`
+- **BUSINESS RULES:** BR-MKT-82/83, ADR-042. Auditoria `PROFESSIONAL_ORDER_VALIDATE`.
+
 ### `POST /professional-portal/auth/logout`  — professionalLogout
 - **AUTHORIZATION:** PROFESSIONAL_ACCOUNT
 - **DESCRIPTION:** Terminar a sessão atual.
@@ -2429,7 +2437,7 @@ As rotas `/clinic-portal/*` usam um **token distinto** do de User: `Authorizatio
 
 **ProfessionalTimeOff** — `id`, `startsAt`, `endsAt`, `reason?` · **ProfessionalTimeOffInput** — `startsAt`, `endsAt`, `reason?` (≤200) · **ProfessionalSlot** — `id`, `offerId`, `startsAt`, `endsAt`
 
-**ValidationCase** — `id`, `action`: SUBMITTED|APPROVED|REJECTED|NEEDS_INFO|SUSPENDED|REACTIVATED|EXPIRED, `fromStatus`, `toStatus`, `actor`: PROFESSIONAL|PLATFORM_ADMIN|SYSTEM, `reason?`, `createdAt`
+**ValidationCase** — `id`, `action`: SUBMITTED|AUTO_APPROVED|APPROVED|REJECTED|NEEDS_INFO|SUSPENDED|REACTIVATED|EXPIRED, `fromStatus`, `toStatus`, `actor`: PROFESSIONAL|PLATFORM_ADMIN|SYSTEM, `reason?`, `createdAt`
 
 **AdminProfessionalItem** — `id`, `displayName?`, `email`, `validationStatus`, `submittedAt?`, `specialties`: [Specialty], `credentialCount`: int, `createdAt` · **AdminProfessionalPage** — `{ items, nextCursor? }` · **AdminProfessionalDetail** — `id`, `email`, `emailVerifiedAt?`, `displayName?`, `bio?`, `city?`, `validationStatus`, `statusReason?`, `statusChangedAt`, `submittedAt?`, `approvedAt?`, `specialties`, `credentials`: [ProfessionalCredential], `history`: [ValidationCase] (mais recente primeiro), `createdAt` (nunca dados de saúde, palavra-passe, tokens nem `paymentInstructions`, BR-MKT-18/27) · **ProfessionalDecisionRequest** — `decision`: APPROVE|REJECT|REQUEST_INFO|SUSPEND|REACTIVATE, `reason?` (≤500; obrigatório em REJECT/REQUEST_INFO/SUSPEND)
 

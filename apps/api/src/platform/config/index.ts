@@ -88,6 +88,8 @@ const envSchema = z.object({
 
   // Limites
   UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10_485_760),
+  /** ADR-042: consulta pública da Ordem dos Médicos de Angola (validação automática do profissional). */
+  ORMED_REGISTRY_URL: z.string().url().default("https://ordemdosmedicos.ao/api"),
   FAMILY_STORAGE_QUOTA_BYTES: z.coerce.number().int().positive().default(104_857_600),
 
   // Observabilidade

@@ -71,6 +71,7 @@ Não há porta para `argon2`, `jose` nem `node:crypto` (chamadas diretas em `dom
 | `professionals.delete-files` | `*/5 * * * *` | esvazia a outbox `professional_file_deletions` | não |
 | `professionals.expire-credentials` | diário 02:30 | `APPROVED` com credencial caducada → `NEEDS_INFO` + `validation_cases` (BR-MKT-21) | `PROFESSIONAL_CREDENTIAL_EXPIRED` (SYSTEM, com contagem) |
 | `professionals.generate-slots` | diário 02:40 | mantém a janela rolante de 8 semanas (BR-MKT-25); idempotente | `PROFESSIONAL_SCHEDULE_GENERATE` (SYSTEM) |
+| `professionals.revalidate-order` | diário 03:20 | reconsulta a Ordem dos Médicos (≥ 30 dias, ≤ 20/execução): inscrição já não em vigor ⇒ `NEEDS_INFO` + `EXPIRED` (SYSTEM), dados da Ordem apagados; falha da consulta ⇒ nada muda (ADR-042) | `PROFESSIONAL_ORDER_REVALIDATE` (SYSTEM, contagens) |
 | `professionals.cleanup` | diário 03:10 | apaga tokens e sessões expirados; volta a enfileirar credenciais `PENDING` há mais de 10 min (job de antivírus perdido) | não |
 
 Ficheiros: a credencial é guardada em quarentena (`professional-credentials/quarantine/...`), só passa a `CLEAN` com o antivírus; a remoção de ficheiros passa pela outbox própria `professional_file_deletions` (OP-58: `documents` não é alterado nem importado).

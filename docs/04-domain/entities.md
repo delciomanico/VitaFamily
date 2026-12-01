@@ -198,7 +198,7 @@ Documento **gerado, sem entidade nem tabela**: derivado de uma marcação `COMPL
 `professionalId` · `kind` (IDENTITY | PROFESSIONAL_LICENSE | CERTIFICATION) · `number?` · `issuingBody?` · `validUntil?` (data) · ficheiro (`storageKey`, `contentType` PDF/JPG/PNG, `sizeBytes` ≤ 10 MB) · `scanStatus` (PENDING | CLEAN | INFECTED). Só o próprio e o admin descarregam (BR-MKT-17). Requisitos por categoria: BR-MKT-16.
 
 ### ValidationCase — histórico imutável das decisões
-`professionalId` · `action` (SUBMITTED | APPROVED | REJECTED | NEEDS_INFO | SUSPENDED | REACTIVATED | EXPIRED) · `fromStatus` · `toStatus` · `actor` (PROFESSIONAL | PLATFORM_ADMIN | SYSTEM) · `decidedBy?` (id do admin; sem FK de domínio) · `reason?` (≤ 500; obrigatório em REJECTED, NEEDS_INFO, SUSPENDED, EXPIRED) · `createdAt`. Nunca se edita (trigger); apaga-se só com o profissional (cascata).
+`professionalId` · `action` (SUBMITTED | AUTO_APPROVED | APPROVED | REJECTED | NEEDS_INFO | SUSPENDED | REACTIVATED | EXPIRED) · `fromStatus` · `toStatus` · `actor` (PROFESSIONAL | PLATFORM_ADMIN | SYSTEM) · `decidedBy?` (id do admin; sem FK de domínio) · `reason?` (≤ 500; obrigatório em REJECTED, NEEDS_INFO, SUSPENDED, EXPIRED) · `createdAt`. Nunca se edita (trigger); apaga-se só com o profissional (cascata).
 
 ### ProfessionalOffer — serviço com preço em Kz
 `professionalId` · `specialtyId` (do próprio profissional) · `method` (IN_PERSON | VIDEO | CHAT | PHONE) · `durationMinutes` (15|20|30|45|60) · `priceKz` (inteiro 0–100 000 000) · `note?` (≤ 200) · `active`. Imutáveis: especialidade, método, duração (BR-MKT-24).

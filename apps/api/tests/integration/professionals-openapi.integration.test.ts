@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access -- respostas HTTP sem tipagem (supertest devolve `any`). */
-// Integração (PostgreSQL real + API real validada contra o openapi.yaml) da conformidade das 34 operações de MK1 (TC-MKT-36; TC-AZ-MKT-01/04):
+// Integração (PostgreSQL real + API real validada contra o openapi.yaml) da conformidade das 35 operações de MK1 (TC-MKT-36; TC-AZ-MKT-01/04):
 // rota montada e protegida, tokens cruzados, `additionalProperties: false` e o código `PROFESSIONAL_LOCKED` no catálogo de erros.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -117,14 +117,14 @@ describe("TC-MKT-36: conformidade OpenAPI das operações de professionals (cont
     await h.stop();
   });
 
-  it("(a) contagem: exatamente 34 operações (8 de auth; 27 em /professional-portal/*; 7 em /admin/*), 7 públicas", () => {
-    // Número real contado em docs/05-api/openapi.yaml (parser por linhas): 34. Se o contrato mudar, este teste deve mudar com ele.
-    expect(OPS).toHaveLength(34);
+  it("(a) contagem: exatamente 35 operações (8 de auth; 28 em /professional-portal/*; 7 em /admin/*), 7 públicas", () => {
+    // Número real contado em docs/05-api/openapi.yaml (parser por linhas): 35 (34 de MK1 + validateProfessionalByOrder, ADR-042). Se o contrato mudar, este teste deve mudar com ele.
+    expect(OPS).toHaveLength(35);
     expect(OPS.filter((o) => o.path.startsWith("/professional-portal/auth/"))).toHaveLength(8);
-    expect(OPS.filter((o) => o.path.startsWith("/professional-portal/"))).toHaveLength(27);
+    expect(OPS.filter((o) => o.path.startsWith("/professional-portal/"))).toHaveLength(28);
     expect(OPS.filter((o) => o.path.startsWith("/admin/"))).toHaveLength(7);
     expect(OPS.filter((o) => o.security === "public")).toHaveLength(7);
-    expect(OPS.filter((o) => o.security === "professional")).toHaveLength(20); // inclui /auth/logout
+    expect(OPS.filter((o) => o.security === "professional")).toHaveLength(21); // inclui /auth/logout
     expect(OPS.filter((o) => o.security === "user")).toHaveLength(7); // /admin/* herdam o bearerAuth global
   });
 

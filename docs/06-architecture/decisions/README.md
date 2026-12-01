@@ -45,3 +45,4 @@ Alterar uma decisão exige um novo ADR que a substitua (change control, prompt �
 
 - ADR-040 — **ACEITE (2026-11-28, decisão do proprietário)**: administração robusta: papéis `SUPER_ADMIN`/`SUPPORT`/`MODERATOR`, interruptores de serviços, fornecedores e modelos de IA, chat de suporte e avisos, backups geridos no painel (sem restauro). Emenda ADR-023 e ADR-039.
 - ADR-041 — **ACEITE (2026-11-29, decisão do proprietário)**: uma conta por tipo com o mesmo e-mail; administrador com registo, login e sessão próprios, criado por convite. Emenda ADR-040 §1.
+- ADR-042 — **ACEITE (2026-12-02, decisão do proprietário)**: validação do profissional por duas vias — automática pela consulta pública da Ordem dos Médicos de Angola (n.º de Ordem) ou manual pelo técnico; foco em profissionais independentes. Emenda BR-MKT-15/16/18.

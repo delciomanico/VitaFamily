@@ -9,7 +9,8 @@ import { addGeneration, emptyGeneration, type GenerationCounts } from "../domain
 import { failsByExpiry } from "../domain/requirements.js";
 import { EXPIRY_REASON, expireTransition } from "../domain/validation-status.js";
 import { computeMissing } from "./profile.js";
-import type { AuditPort, CredentialScanQueue, MaintenanceRepository, ProfessionalProfileRepository, ScheduleRuleRepository, SlotRepository, TimeOffRepository, ValidationCaseRepository, WithTransaction } from "./ports.js";
+import { isActivePhysician, selectExactMember } from "../domain/order.js";
+import type { OrderRegistry, AuditPort, CredentialScanQueue, MaintenanceRepository, ProfessionalProfileRepository, ScheduleRuleRepository, SlotRepository, TimeOffRepository, ValidationCaseRepository, WithTransaction } from "./ports.js";
 import { reconcileSchedule } from "./schedule-sync.js";
 
 export interface MaintenanceJobsDeps<Trx> {
@@ -24,6 +25,8 @@ export interface MaintenanceJobsDeps<Trx> {
   slotRepo: SlotRepository<Trx>;
   maintenanceRepo: MaintenanceRepository<Trx>;
   scanQueue: CredentialScanQueue;
+  /** Só o job `revalidate-order` a usa (ADR-042). */
+  orderRegistry?: OrderRegistry;
 }
 
 const jobRequestId = (name: string, now: Date): string => `job:professionals.${name}:${now.toISOString()}`;
@@ -89,6 +92,66 @@ export function createGenerateSlotsUseCase<Trx>(deps: MaintenanceJobsDeps<Trx>) 
       }),
     );
     return { ...total, professionals };
+  };
+}
+
+/** Reconfirma-se a inscrição a cada 30 dias; ≤ 20 por execução (a consulta pública da Ordem tem limite de 30 pedidos/min). */
+export const ORDER_REVALIDATION_DAYS = 30;
+const ORDER_REVALIDATION_BATCH = 20;
+export const ORDER_LAPSED_REASON = "A inscrição na Ordem dos Médicos já não está em vigor.";
+
+/**
+ * ADR-042 (OP-152): reconsulta a Ordem para os `APPROVED` validados por ela. Inscrição em vigor ⇒ `order_checked_at`; membro encontrado mas
+ * já não `inscrito` ⇒ `NEEDS_INFO` (+ `ValidationCase EXPIRED`, SYSTEM) e os dados da Ordem são apagados (passa à via manual, com documentos).
+ * Registo indisponível ou n.º que não aparece ⇒ nada muda e volta a tentar-se amanhã (nunca se retira um perfil por uma falha da consulta).
+ */
+export function createRevalidateOrderUseCase<Trx>(deps: MaintenanceJobsDeps<Trx>) {
+  return async function revalidateOrder(): Promise<{ checked: number; lapsed: number; skipped: number }> {
+    const registry = deps.orderRegistry;
+    if (!registry) return { checked: 0, lapsed: 0, skipped: 0 };
+    const now = deps.clock.now();
+    const before = new Date(now.getTime() - ORDER_REVALIDATION_DAYS * 24 * 3600 * 1000);
+    const ids = await deps.withTransaction((trx) => deps.maintenanceRepo.listOrderRevalidationCandidates(trx, before, ORDER_REVALIDATION_BATCH));
+    let checked = 0;
+    let lapsed = 0;
+    let skipped = 0;
+    for (const id of ids) {
+      try {
+        const orderNumber = (await deps.withTransaction((trx) => deps.profileRepo.findById(trx, id)))?.orderNumber;
+        if (!orderNumber) continue;
+        // Consulta fora da transação (rede); o estado volta a confirmar-se com o bloqueio.
+        const member = selectExactMember(await registry.findByOrderNumber(orderNumber), orderNumber);
+        if (!member) {
+          skipped += 1;
+          continue;
+        }
+        const inForce = isActivePhysician(member);
+        const done = await deps.withTransaction(async (trx) => {
+          const record = await deps.profileRepo.findByIdForUpdate(trx, id);
+          if (record?.validationStatus !== "APPROVED" || record.orderNumber !== orderNumber) return null;
+          if (inForce) {
+            await deps.profileRepo.markOrderChecked(trx, id, now);
+            return "checked" as const;
+          }
+          const transition = expireTransition(record.validationStatus);
+          await deps.profileRepo.clearOrderValidation(trx, id, now);
+          await deps.profileRepo.updateStatus(trx, id, { validationStatus: transition.to, statusReason: ORDER_LAPSED_REASON, statusChangedAt: now }, now);
+          await deps.validationCaseRepo.insert(trx, { id: newId(), professionalId: id, action: transition.action, fromStatus: transition.from, toStatus: transition.to, actor: transition.actor, reason: ORDER_LAPSED_REASON, createdAt: now });
+          return "lapsed" as const;
+        });
+        if (done === "checked") checked += 1;
+        if (done === "lapsed") lapsed += 1;
+      } catch (err) {
+        // Falha de rede/registo: não se insiste nos restantes (evita bater no limite da Ordem); tenta-se na próxima execução.
+        deps.logger.error({ err, professionalId: id }, "professionals_revalidate_order_failed");
+        skipped += ids.length - checked - lapsed - skipped;
+        break;
+      }
+    }
+    await deps.withTransaction((trx) =>
+      deps.audit.record(trx, { occurredAt: now, actorType: "SYSTEM", action: "PROFESSIONAL_ORDER_REVALIDATE", resourceType: "Professional", result: "SUCCESS", requestId: jobRequestId("revalidate-order", now), metadata: { checked, lapsed, skipped } }),
+    );
+    return { checked, lapsed, skipped };
   };
 }
 

@@ -5,6 +5,7 @@ import type {
   CredentialSummary,
   LinkedSpecialty,
   NewValidationCase,
+  OrderValidationChange,
   ProfessionalProfileRepository,
   ProfessionalRecord,
   StatusChange,
@@ -26,6 +27,11 @@ interface ProfessionalRow {
   status_changed_at: Date;
   submitted_at: Date | null;
   approved_at: Date | null;
+  validation_method: ProfessionalRecord["validationMethod"];
+  order_number: string | null;
+  order_region: string | null;
+  order_verified_at: Date | null;
+  order_checked_at: Date | null;
   created_at: Date;
 }
 
@@ -42,6 +48,11 @@ function toRecord(row: ProfessionalRow): ProfessionalRecord {
     statusChangedAt: row.status_changed_at,
     submittedAt: row.submitted_at,
     approvedAt: row.approved_at,
+    validationMethod: row.validation_method,
+    orderNumber: row.order_number,
+    orderRegion: row.order_region,
+    orderVerifiedAt: row.order_verified_at,
+    orderCheckedAt: row.order_checked_at,
     createdAt: row.created_at,
   };
 }
@@ -84,6 +95,43 @@ export class KyselyProfessionalProfileRepository implements ProfessionalProfileR
       })
       .where("id", "=", professionalId)
       .execute();
+  }
+
+  async setValidationMethodManual(trx: Kysely<Database>, professionalId: string, now: Date): Promise<void> {
+    await trx.updateTable("professionals").set({ validation_method: "MANUAL", updated_at: now }).where("id", "=", professionalId).where("validation_method", "is", null).execute();
+  }
+
+  async applyOrderValidation(trx: Kysely<Database>, professionalId: string, change: OrderValidationChange, now: Date): Promise<void> {
+    await trx
+      .updateTable("professionals")
+      .set({
+        display_name: change.displayName,
+        city: change.city,
+        validation_method: "ORDER_AUTOMATIC",
+        order_number: change.orderNumber,
+        order_region: change.orderRegion,
+        order_verified_at: change.verifiedAt,
+        updated_at: now,
+      })
+      .where("id", "=", professionalId)
+      .execute();
+  }
+
+  async markOrderChecked(trx: Kysely<Database>, professionalId: string, now: Date): Promise<void> {
+    await trx.updateTable("professionals").set({ order_checked_at: now, updated_at: now }).where("id", "=", professionalId).execute();
+  }
+
+  async clearOrderValidation(trx: Kysely<Database>, professionalId: string, now: Date): Promise<void> {
+    await trx
+      .updateTable("professionals")
+      .set({ validation_method: "MANUAL", order_number: null, order_region: null, order_verified_at: null, order_checked_at: null, updated_at: now })
+      .where("id", "=", professionalId)
+      .execute();
+  }
+
+  async orderNumberTaken(trx: Kysely<Database>, orderNumber: string): Promise<boolean> {
+    const row = await trx.selectFrom("professionals").select("id").where(sql<boolean>`lower(order_number) = lower(${orderNumber})`).limit(1).executeTakeFirst();
+    return row !== undefined;
   }
 
   async listSpecialties(trx: Kysely<Database>, professionalId: string): Promise<LinkedSpecialty[]> {

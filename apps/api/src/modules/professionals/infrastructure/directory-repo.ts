@@ -183,6 +183,20 @@ export class KyselyMaintenanceRepository implements MaintenanceRepository<Kysely
     return Number(result.numDeletedRows);
   }
 
+  async listOrderRevalidationCandidates(trx: Kysely<Database>, before: Date, limit: number): Promise<string[]> {
+    const rows = await trx
+      .selectFrom("professionals")
+      .select("id")
+      .where("validation_status", "=", "APPROVED")
+      .where("order_number", "is not", null)
+      .where(sql<boolean>`coalesce(order_checked_at, order_verified_at) < ${before}`)
+      .orderBy(sql`coalesce(order_checked_at, order_verified_at)`)
+      .orderBy("id")
+      .limit(limit)
+      .execute();
+    return rows.map((r) => r.id);
+  }
+
   async listStalePendingCredentialIds(trx: Kysely<Database>, before: Date): Promise<string[]> {
     const rows = await trx.selectFrom("professional_credentials").select("id").where("scan_status", "=", "PENDING").where("created_at", "<", before).orderBy("created_at").limit(200).execute();
     return rows.map((r) => r.id);

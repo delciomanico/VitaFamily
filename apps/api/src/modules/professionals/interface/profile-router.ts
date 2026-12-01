@@ -4,6 +4,7 @@ import { Router } from "express";
 import { getProfessionalActor } from "../../../platform/actor/index.js";
 import { UnauthenticatedError } from "../../../platform/errors/index.js";
 import { asyncHandler, buildRequestContext, type RequestContext } from "../../../platform/http/index.js";
+import type { OrderValidationInput } from "../application/order-validation.js";
 import type { ProfessionalActor, ProfessionalProfileView } from "../application/profile.js";
 
 export interface ProfileController {
@@ -11,6 +12,7 @@ export interface ProfileController {
   updateMe: (actor: ProfessionalActor, input: Record<string, unknown>, ctx: RequestContext) => Promise<ProfessionalProfileView>;
   setSpecialties: (actor: ProfessionalActor, input: { specialtyIds: unknown }, ctx: RequestContext) => Promise<ProfessionalProfileView>;
   submit: (actor: ProfessionalActor, ctx: RequestContext) => Promise<ProfessionalProfileView>;
+  validateByOrder: (actor: ProfessionalActor, input: OrderValidationInput, ctx: RequestContext) => Promise<ProfessionalProfileView>;
 }
 
 export function requireProfessionalActor(): ProfessionalActor & { sessionId: string } {
@@ -32,6 +34,8 @@ export function toProfileResponse(view: ProfessionalProfileView) {
     statusChangedAt: view.statusChangedAt.toISOString(),
     submittedAt: view.submittedAt?.toISOString() ?? null,
     approvedAt: view.approvedAt?.toISOString() ?? null,
+    validationMethod: view.validationMethod,
+    orderNumber: view.orderNumber,
     specialties: view.specialties,
     requirements: view.requirements,
   };
@@ -67,6 +71,13 @@ export function createProfileRouter(controller: ProfileController): Router {
     asyncHandler(async (req, res) => {
       noStore(res);
       res.json(toProfileResponse(await controller.submit(requireProfessionalActor(), buildRequestContext(req))));
+    }),
+  );
+  router.post(
+    "/professional-portal/validation/order",
+    asyncHandler(async (req, res) => {
+      noStore(res);
+      res.json(toProfileResponse(await controller.validateByOrder(requireProfessionalActor(), req.body as OrderValidationInput, buildRequestContext(req))));
     }),
   );
   return router;
