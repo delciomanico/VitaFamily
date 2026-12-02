@@ -7,6 +7,8 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { db, resetDb } from '@/mocks/db'
 import * as portal from '@/mocks/handlers/clinicPortal'
 import * as reports from '@/mocks/handlers/clinicReports'
+import { todayISO } from '@/lib/date'
+import { addDays } from '@/lib/schedule'
 import { at } from '@/mocks/time'
 import { routes } from './router'
 
@@ -240,10 +242,11 @@ describe('relatório da consulta: paciente (BR-CLN-45)', () => {
 
 describe('exames: rascunho e laudo (M15 T)', () => {
   async function pendingExam() {
+    const examDate = addDays(todayISO(), 1) // sempre no futuro (uma data fixa deixa de publicar horários)
     const [slot] = await portal.publishClinicSlots(ADMIN, {
       kind: 'EXAM',
       capacity: 1,
-      date: '2026-12-01',
+      date: examDate,
       times: ['09:00'],
       specialty: 'Análises',
       durationMinutes: 30,
@@ -253,7 +256,7 @@ describe('exames: rascunho e laudo (M15 T)', () => {
       familyId: 'fam_monarca',
       memberId: 'mem_maria',
       name: 'Análises',
-      examDate: '2026-12-01',
+      examDate,
       status: 'SCHEDULED' as const,
       clinicId: 'cln_horizonte',
       clinicName: 'Clínica Horizonte',
