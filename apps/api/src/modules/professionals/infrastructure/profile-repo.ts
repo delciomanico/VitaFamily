@@ -32,6 +32,8 @@ interface ProfessionalRow {
   order_region: string | null;
   order_verified_at: Date | null;
   order_checked_at: Date | null;
+  order_alert_at: Date | null;
+  order_alert_reason: ProfessionalRecord["orderAlertReason"];
   created_at: Date;
 }
 
@@ -53,6 +55,8 @@ function toRecord(row: ProfessionalRow): ProfessionalRecord {
     orderRegion: row.order_region,
     orderVerifiedAt: row.order_verified_at,
     orderCheckedAt: row.order_checked_at,
+    orderAlertAt: row.order_alert_at,
+    orderAlertReason: row.order_alert_reason,
     createdAt: row.created_at,
   };
 }
@@ -117,14 +121,22 @@ export class KyselyProfessionalProfileRepository implements ProfessionalProfileR
       .execute();
   }
 
+  async setOrderAlert(trx: Kysely<Database>, professionalId: string, reason: ProfessionalRecord["orderAlertReason"], now: Date): Promise<void> {
+    await trx
+      .updateTable("professionals")
+      .set({ order_alert_reason: reason, order_alert_at: reason === null ? null : sql`coalesce(CASE WHEN order_alert_reason = ${reason} THEN order_alert_at END, ${now})`, updated_at: now })
+      .where("id", "=", professionalId)
+      .execute();
+  }
+
   async markOrderChecked(trx: Kysely<Database>, professionalId: string, now: Date): Promise<void> {
-    await trx.updateTable("professionals").set({ order_checked_at: now, updated_at: now }).where("id", "=", professionalId).execute();
+    await trx.updateTable("professionals").set({ order_checked_at: now, order_alert_at: null, order_alert_reason: null, updated_at: now }).where("id", "=", professionalId).execute();
   }
 
   async clearOrderValidation(trx: Kysely<Database>, professionalId: string, now: Date): Promise<void> {
     await trx
       .updateTable("professionals")
-      .set({ validation_method: "MANUAL", order_number: null, order_region: null, order_verified_at: null, order_checked_at: null, updated_at: now })
+      .set({ validation_method: "MANUAL", order_number: null, order_region: null, order_verified_at: null, order_checked_at: null, order_alert_at: null, order_alert_reason: null, updated_at: now })
       .where("id", "=", professionalId)
       .execute();
   }

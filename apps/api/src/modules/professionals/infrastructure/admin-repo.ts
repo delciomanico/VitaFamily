@@ -21,10 +21,15 @@ export class KyselyAdminProfessionalRepository implements AdminProfessionalRepos
         "p.validation_status",
         "p.submitted_at",
         "p.created_at",
+        "p.order_alert_reason",
+        "p.order_alert_at",
         sql<string | null>`to_char(p.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as("submitted_at_key"),
         sql<number>`(SELECT count(*)::int FROM professional_credentials c WHERE c.professional_id = p.id)`.as("credential_count"),
       ])
       .where("p.validation_status", "=", filter.status);
+    if (filter.orderAlert) {
+      query = query.where("p.order_alert_at", "is not", null);
+    }
     if (filter.category) {
       query = query.where(sql<boolean>`EXISTS (SELECT 1 FROM professional_specialties ps JOIN specialties s ON s.id = ps.specialty_id WHERE ps.professional_id = p.id AND s.category = ${filter.category})`);
     }
@@ -45,6 +50,8 @@ export class KyselyAdminProfessionalRepository implements AdminProfessionalRepos
       submittedAt: r.submitted_at,
       submittedAtKey: r.submitted_at_key,
       credentialCount: r.credential_count,
+      orderAlertReason: r.order_alert_reason,
+      orderAlertAt: r.order_alert_at,
       createdAt: r.created_at,
     }));
   }

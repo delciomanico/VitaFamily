@@ -318,7 +318,7 @@ describe("integração: validação pelo admin (MK1 S7)", () => {
       expect(ids).toEqual(await sqlPendingOrder());
 
       const item = (res.body.items as Record<string, unknown>[]).find((i) => i.id === c.professionalId);
-      expect(Object.keys(item ?? {}).sort()).toEqual(["createdAt", "credentialCount", "displayName", "email", "id", "specialties", "submittedAt", "validationStatus"]);
+      expect(Object.keys(item ?? {}).sort()).toEqual(["createdAt", "credentialCount", "displayName", "email", "id", "orderAlert", "specialties", "submittedAt", "validationStatus"]);
       expect(item).toMatchObject({ displayName: `Fila C ${t}`, email: c.email, validationStatus: "PENDING_REVIEW", credentialCount: 1, specialties: [] });
       expect(typeof item?.submittedAt).toBe("string");
     });

@@ -274,7 +274,7 @@ export interface ProfessionalsJobs {
   /** `professionals.generate-slots` (diário, BR-MKT-25). */
   generateSlots: ReturnType<typeof createGenerateSlotsUseCase<Kysely<Database>>>;
   /** `professionals.revalidate-order` (diário, OP-152). */
-  revalidateOrder: () => Promise<{ checked: number; lapsed: number; skipped: number }>;
+  revalidateOrder: () => Promise<{ checked: number; lapsed: number; flagged: number }>;
   /** `professionals.cleanup` (diário). */
   cleanup: () => Promise<{ tokens: number; sessions: number; rescans: number }>;
 }

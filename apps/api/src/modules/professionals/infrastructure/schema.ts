@@ -62,6 +62,8 @@ export interface ProfessionalsTable {
   order_region: Nullable<string>;
   order_verified_at: Nullable<Date>;
   order_checked_at: Nullable<Date>;
+  order_alert_at: Nullable<Date>;
+  order_alert_reason: Nullable<"NOT_FOUND" | "NO_RESPONSE">;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

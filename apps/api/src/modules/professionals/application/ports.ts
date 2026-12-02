@@ -167,8 +167,13 @@ export interface ProfessionalRecord {
   orderRegion: string | null;
   orderVerifiedAt: Date | null;
   orderCheckedAt: Date | null;
+  orderAlertAt: Date | null;
+  orderAlertReason: OrderAlertReason | null;
   createdAt: Date;
 }
+
+/** Motivo da ocorrência de revalidação (ADR-042): n.º que já não aparece, ou a Ordem sem resposta há muito tempo. */
+export type OrderAlertReason = "NOT_FOUND" | "NO_RESPONSE";
 
 /** Consulta pública da Ordem dos Médicos (ADR-042). Indisponível/lento/forma inesperada ⇒ `ServiceUnavailableError`. */
 export interface OrderRegistry {
@@ -220,6 +225,8 @@ export interface ProfessionalProfileRepository<Trx> {
   applyOrderValidation(trx: Trx, professionalId: string, change: OrderValidationChange, now: Date): Promise<void>;
   /** Reconfirmou-se a inscrição na Ordem. */
   markOrderChecked(trx: Trx, professionalId: string, now: Date): Promise<void>;
+  /** Marca (ou apaga, com `null`) a ocorrência para intervenção manual; mantém a data se o motivo não mudou. */
+  setOrderAlert(trx: Trx, professionalId: string, reason: OrderAlertReason | null, now: Date): Promise<void>;
   /** A inscrição deixou de estar em vigor: apaga os dados da Ordem e passa à via manual (os requisitos voltam a exigir credenciais). */
   clearOrderValidation(trx: Trx, professionalId: string, now: Date): Promise<void>;
   /** O n.º de Ordem (maiúsculas) já está ligado a algum profissional? */
@@ -268,6 +275,8 @@ export interface AdminProfessionalFilter {
   status: ProfessionalValidationStatus;
   category?: SpecialtyCategory;
   q?: string;
+  /** Só os que têm ocorrência de revalidação por tratar. */
+  orderAlert?: boolean;
   limit: number;
   /** Cursor opaco da página anterior (ordem: `submitted_at` ascendente, `id`). */
   after?: { submittedAtKey: string | null; id: string };
@@ -282,6 +291,8 @@ export interface AdminProfessionalItemRow {
   /** `submitted_at` em texto com microssegundos exatos (chave do cursor: `Date` só tem milissegundos). */
   submittedAtKey: string | null;
   credentialCount: number;
+  orderAlertReason: OrderAlertReason | null;
+  orderAlertAt: Date | null;
   createdAt: Date;
 }
 

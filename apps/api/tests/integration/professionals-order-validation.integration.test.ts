@@ -129,16 +129,42 @@ describe("integração: validação automática pela Ordem (ADR-042)", () => {
       expect((await h.pool.query("SELECT count(*)::int AS n FROM professionals WHERE order_number = '9103'")).rows[0].n).toBe(0);
     });
 
-    it("registo indisponível ou n.º que não aparece ⇒ nada muda", async () => {
+    it("n.º que já não aparece ⇒ NÃO cancela: levanta ocorrência para o admin; uma reconfirmação apaga-a", async () => {
       const a = await approve("9104");
       h.clock.advance(31 * DAY);
       setMembers();
       await h.jobs.revalidateOrder();
-      expect((await statusOf(a.professionalId)).validation_status).toBe("APPROVED");
-      setMembers(member({ orderNumber: "9104", status: "cancelado" }));
+      const flagged = await h.pool.query("SELECT validation_status, order_alert_reason, order_alert_at FROM professionals WHERE id = $1", [a.professionalId]);
+      expect(flagged.rows[0]).toMatchObject({ validation_status: "APPROVED", order_alert_reason: "NOT_FOUND" });
+      const since = flagged.rows[0].order_alert_at;
+      // O admin vê-a na lista (filtro) e no detalhe.
+      const admin = await h.adminToken();
+      const list = await request(h.app).get(`${API}/admin/professionals?status=APPROVED&orderAlert=true`).set("Authorization", `Bearer ${admin}`).expect(200);
+      expect(list.body.items.map((i: { id: string }) => i.id)).toContain(a.professionalId);
+      expect(list.body.items.find((i: { id: string }) => i.id === a.professionalId).orderAlert).toMatchObject({ reason: "NOT_FOUND" });
+      const detail = await request(h.app).get(`${API}/admin/professionals/${a.professionalId}`).set("Authorization", `Bearer ${admin}`).expect(200);
+      expect(detail.body).toMatchObject({ validationMethod: "ORDER_AUTOMATIC", orderAlert: { reason: "NOT_FOUND" } });
+      // Repetir o job não muda a data da ocorrência.
+      await h.jobs.revalidateOrder();
+      expect((await h.pool.query("SELECT order_alert_at FROM professionals WHERE id = $1", [a.professionalId])).rows[0].order_alert_at).toEqual(since);
+      // Volta a aparecer inscrito ⇒ ocorrência apagada.
+      setMembers(member({ orderNumber: "9104" }));
+      await h.jobs.revalidateOrder();
+      expect((await h.pool.query("SELECT order_alert_reason FROM professionals WHERE id = $1", [a.professionalId])).rows[0].order_alert_reason).toBeNull();
+    });
+
+    it("Ordem sem resposta: falha curta não faz nada; atraso > 37 dias levanta ocorrência NO_RESPONSE, sem cancelar", async () => {
+      const a = await approve("9105");
+      setMembers(member({ orderNumber: "9105", status: "cancelado" }));
       h.orderRegistry.down = true;
+      h.clock.advance(31 * DAY);
       await h.jobs.revalidateOrder();
       expect((await statusOf(a.professionalId)).validation_status).toBe("APPROVED");
+      expect((await h.pool.query("SELECT order_alert_reason FROM professionals WHERE id = $1", [a.professionalId])).rows[0].order_alert_reason).toBeNull();
+      h.clock.advance(7 * DAY);
+      await h.jobs.revalidateOrder();
+      expect(await statusOf(a.professionalId)).toMatchObject({ validation_status: "APPROVED" });
+      expect((await h.pool.query("SELECT order_alert_reason FROM professionals WHERE id = $1", [a.professionalId])).rows[0].order_alert_reason).toBe("NO_RESPONSE");
       h.orderRegistry.down = false;
     });
   });

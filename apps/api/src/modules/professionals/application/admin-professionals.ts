@@ -7,7 +7,7 @@ import { auditContextFields, type AuditAction } from "../../audit/index.js";
 import type { SpecialtyCategory } from "../domain/requirements.js";
 import { decideTransition, normalizeDecisionReason, type ProfessionalDecision, type ProfessionalValidationStatus } from "../domain/validation-status.js";
 import { computeMissing } from "./profile.js";
-import type { CredentialRecord, ProfessionalsDeps, RequestContext, ValidationCaseRow } from "./ports.js";
+import type { OrderAlertReason, CredentialRecord, ProfessionalsDeps, RequestContext, ValidationCaseRow } from "./ports.js";
 
 export interface AdminActor {
   userId: string;
@@ -22,6 +22,7 @@ export interface AdminListQuery {
   status?: ProfessionalValidationStatus;
   category?: SpecialtyCategory;
   q?: string;
+  orderAlert?: boolean;
   limit?: number;
   cursor?: string;
 }
@@ -34,6 +35,8 @@ export interface AdminProfessionalListItem {
   submittedAt: Date | null;
   specialties: { id: string; name: string; category: SpecialtyCategory }[];
   credentialCount: number;
+  /** Ocorrência de revalidação da Ordem por tratar (intervenção manual), ou `null`. */
+  orderAlert: { reason: OrderAlertReason; since: Date } | null;
   createdAt: Date;
 }
 
@@ -57,6 +60,8 @@ export interface AdminProfessionalDetailView {
   specialties: { id: string; name: string; category: SpecialtyCategory }[];
   credentials: CredentialRecord[];
   history: ValidationCaseRow[];
+  validationMethod: "ORDER_AUTOMATIC" | "MANUAL" | null;
+  orderAlert: { reason: OrderAlertReason; since: Date } | null;
   createdAt: Date;
 }
 
@@ -88,6 +93,7 @@ export function createAdminListProfessionalsUseCase<Trx>(deps: ProfessionalsDeps
         status: query.status ?? "PENDING_REVIEW",
         ...(query.category ? { category: query.category } : {}),
         ...(q && q.length >= 2 ? { q } : {}),
+        ...(query.orderAlert ? { orderAlert: true } : {}),
         limit: limit + 1,
         ...(query.cursor ? { after: decodeCursor(query.cursor) } : {}),
       });
@@ -103,6 +109,7 @@ export function createAdminListProfessionalsUseCase<Trx>(deps: ProfessionalsDeps
           submittedAt: r.submittedAt,
           specialties: (specialties.get(r.id) ?? []).map((s) => ({ id: s.id, name: s.name, category: s.category })),
           credentialCount: r.credentialCount,
+          orderAlert: r.orderAlertReason && r.orderAlertAt ? { reason: r.orderAlertReason, since: r.orderAlertAt } : null,
           createdAt: r.createdAt,
         })),
         nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
@@ -136,6 +143,8 @@ async function buildDetail<Trx>(deps: ProfessionalsDeps<Trx>, trx: Trx, professi
     specialties: specialties.map((s) => ({ id: s.id, name: s.name, category: s.category })),
     credentials,
     history,
+    validationMethod: record.validationMethod,
+    orderAlert: record.orderAlertReason && record.orderAlertAt ? { reason: record.orderAlertReason, since: record.orderAlertAt } : null,
     createdAt: record.createdAt,
   };
 }
@@ -197,6 +206,7 @@ export function createAdminDecideProfessionalUseCase<Trx>(deps: ProfessionalsDep
         },
         now,
       );
+      if (transition.to !== "APPROVED") await deps.profileRepo.setOrderAlert(trx, record.id, null, now); // a decisão do admin é a intervenção manual
       await deps.validationCaseRepo.insert(trx, {
         id: newId(),
         professionalId: record.id,

@@ -9466,6 +9466,7 @@ paths:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/ProfessionalValidationStatus" } }
         - { name: category, in: query, schema: { type: string, enum: [HEALTH, WELLNESS] } }
         - { name: q, in: query, schema: { type: string, minLength: 2 } }
+        - { name: orderAlert, in: query, description: "true: só os com ocorrência de revalidação da Ordem por tratar (ADR-042).", schema: { type: boolean } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
         - { name: cursor, in: query, schema: { type: string } }
       responses:
@@ -17704,6 +17705,14 @@ components:
         submittedAt: { type: string, format: date-time, nullable: true }
         specialties: { type: array, items: { $ref: "#/components/schemas/Specialty" } }
         credentialCount: { type: integer, minimum: 0 }
+        orderAlert:
+          type: object
+          nullable: true
+          required: [reason, since]
+          description: "Ocorrência da revalidação pela Ordem à espera de intervenção manual (ADR-042). Nunca cancela o perfil."
+          properties:
+            reason: { type: string, enum: [NOT_FOUND, NO_RESPONSE], description: "NOT_FOUND: o n.º já não aparece no registo; NO_RESPONSE: a Ordem não responde há muito tempo." }
+            since: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
     AdminProfessionalPage:
       type: object
@@ -17730,6 +17739,15 @@ components:
         specialties: { type: array, items: { $ref: "#/components/schemas/Specialty" } }
         credentials: { type: array, items: { $ref: "#/components/schemas/ProfessionalCredential" } }
         history: { type: array, items: { $ref: "#/components/schemas/ValidationCase" }, description: "Mais recente primeiro." }
+        validationMethod: { type: string, nullable: true, enum: [ORDER_AUTOMATIC, MANUAL, null] }
+        orderAlert:
+          type: object
+          nullable: true
+          required: [reason, since]
+          description: "Ocorrência da revalidação pela Ordem à espera de intervenção manual (ADR-042). Nunca cancela o perfil."
+          properties:
+            reason: { type: string, enum: [NOT_FOUND, NO_RESPONSE], description: "NOT_FOUND: o n.º já não aparece no registo; NO_RESPONSE: a Ordem não responde há muito tempo." }
+            since: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
     ProfessionalDecisionRequest:
       type: object

@@ -47,6 +47,8 @@ function toDetailResponse(d: AdminProfessionalDetailView) {
     approvedAt: d.approvedAt?.toISOString() ?? null,
     specialties: d.specialties,
     credentials: d.credentials.map(toCredentialResponse),
+    validationMethod: d.validationMethod,
+    orderAlert: d.orderAlert ? { reason: d.orderAlert.reason, since: d.orderAlert.since.toISOString() } : null,
     history: d.history.map((h) => ({ id: h.id, action: h.action, fromStatus: h.fromStatus, toStatus: h.toStatus, actor: h.actor, reason: h.reason, createdAt: h.createdAt.toISOString() })),
     createdAt: d.createdAt.toISOString(),
   };
@@ -64,15 +66,17 @@ export function createAdminProfessionalsRouter(controller: AdminProfessionalsCon
       const category = str(req, "category") as AdminListQuery["category"];
       const q = str(req, "q");
       const cursor = str(req, "cursor");
+      const orderAlert = String(req.query.orderAlert) === "true";
       const page = await controller.list(requireAdminActor(), {
         ...(status ? { status } : {}),
         ...(category ? { category } : {}),
         ...(q ? { q } : {}),
+        ...(orderAlert ? { orderAlert } : {}),
         ...(limit !== undefined ? { limit: Number(limit) } : {}),
         ...(cursor ? { cursor } : {}),
       });
       res.set("Cache-Control", "no-store").json({
-        items: page.items.map((i) => ({ ...i, submittedAt: i.submittedAt?.toISOString() ?? null, createdAt: i.createdAt.toISOString() })),
+        items: page.items.map((i) => ({ ...i, submittedAt: i.submittedAt?.toISOString() ?? null, orderAlert: i.orderAlert ? { reason: i.orderAlert.reason, since: i.orderAlert.since.toISOString() } : null, createdAt: i.createdAt.toISOString() })),
         nextCursor: page.nextCursor,
       });
     }),
