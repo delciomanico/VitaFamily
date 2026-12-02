@@ -111,3 +111,18 @@ describe('validação da conta do profissional', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/profissional'))
   })
 })
+
+describe('ocorrência da revalidação da Ordem (admin)', () => {
+  it('a lista filtra as ocorrências e o detalhe mostra o aviso, sem cancelar o perfil', async () => {
+    const record = professionalDb.professionals.find((p) => p.id === 'pro_aprovada')!
+    record.orderAlert = { reason: 'NOT_FOUND', since: new Date().toISOString() }
+    const { professionalAdminService } = await import('@/services/professionalAdmin.service')
+    const all = await professionalAdminService.list({ status: 'APPROVED' })
+    const only = await professionalAdminService.list({ status: 'APPROVED', orderAlert: true })
+    expect(only.items.map((i) => i.id)).toEqual(['pro_aprovada'])
+    expect(only.items.length).toBeLessThanOrEqual(all.items.length)
+    const detail = await professionalAdminService.get('pro_aprovada')
+    expect(detail.orderAlert?.reason).toBe('NOT_FOUND')
+    expect(detail.validationStatus).toBe('APPROVED')
+  })
+})

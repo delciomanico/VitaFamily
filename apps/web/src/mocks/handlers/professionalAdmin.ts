@@ -45,6 +45,7 @@ const toItem = (record: MockProfessional): AdminProfessionalItem => ({
   submittedAt: record.submittedAt,
   specialties: specialtiesOf(record),
   credentialCount: record.credentials.length,
+  orderAlert: record.orderAlert,
   createdAt: record.createdAt,
 })
 
@@ -56,6 +57,7 @@ export function adminListProfessionals(filters: AdminProfessionalFilters = {}): 
     if (term !== undefined && term.length === 1) throw new AppError('VALIDATION_ERROR')
     const all = professionalDb.professionals
       .filter((p) => p.verified && p.validationStatus === status)
+      .filter((p) => !filters.orderAlert || p.orderAlert !== undefined)
       .filter((p) => !filters.category || specialtiesOf(p).some((s) => s.category === filters.category))
       .filter((p) => !term || p.email.toLowerCase().includes(term) || (p.displayName ?? '').toLowerCase().includes(term))
       .sort((a, b) => (a.submittedAt ?? a.createdAt).localeCompare(b.submittedAt ?? b.createdAt))
@@ -82,6 +84,8 @@ function detailOf(record: MockProfessional): AdminProfessionalDetail {
       specialties: specialtiesOf(record),
       credentials: record.credentials.map(toCredential),
       history: [...record.history].reverse(),
+      validationMethod: record.validationMethod,
+      orderAlert: record.orderAlert,
       createdAt: record.createdAt,
   }
 }

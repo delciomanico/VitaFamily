@@ -25,6 +25,7 @@ import {
   validationActionLabel,
   validationStatusHint,
   validationStatusLabel,
+  orderAlertLabel,
 } from '@/lib/professional'
 import { paths } from '@/routes/paths'
 import { professionalAdminService } from '@/services/professionalAdmin.service'
@@ -181,6 +182,11 @@ export function AdminProfessionalDetailPage() {
         </div>
         <dl className="flex flex-col gap-2">
           {detail.statusReason && <InfoRow label="Motivo">{detail.statusReason}</InfoRow>}
+          {detail.orderAlert && (
+            <p role="alert" className="rounded-xl bg-warning-soft px-4 py-3 text-sm font-medium">
+              {orderAlertLabel[detail.orderAlert.reason]} (desde {formatShortDateLuanda(detail.orderAlert.since)})
+            </p>
+          )}
           <InfoRow label="Estado desde">{formatWhenLuanda(detail.statusChangedAt)}</InfoRow>
           <InfoRow label="Submetido">{detail.submittedAt ? formatShortDateLuanda(detail.submittedAt) : 'Ainda não'}</InfoRow>
           <InfoRow label="Aprovado">{detail.approvedAt ? formatShortDateLuanda(detail.approvedAt) : 'Ainda não'}</InfoRow>

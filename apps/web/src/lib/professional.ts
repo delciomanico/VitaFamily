@@ -76,6 +76,11 @@ export const offerMethodLabel: Record<OfferMethod, string> = {
 
 export const categoryLabel: Record<SpecialtyCategory, string> = { HEALTH: 'Saúde', WELLNESS: 'Bem-estar' }
 
+export const orderAlertLabel: Record<'NOT_FOUND' | 'NO_RESPONSE', string> = {
+  NOT_FOUND: 'O n.º de Ordem já não aparece no registo da Ordem. Confirme manualmente.',
+  NO_RESPONSE: 'A Ordem não responde há muito tempo; a inscrição não foi reconfirmada. Confirme manualmente.',
+}
+
 export const validationActionLabel: Record<ValidationAction, string> = {
   SUBMITTED: 'Submetido',
   AUTO_APPROVED: 'Validado pela Ordem dos Médicos',

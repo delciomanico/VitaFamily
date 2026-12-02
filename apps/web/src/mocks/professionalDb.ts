@@ -44,6 +44,7 @@ export interface MockProfessional {
   approvedAt?: string
   validationMethod?: 'ORDER_AUTOMATIC' | 'MANUAL'
   orderNumber?: string
+  orderAlert?: { reason: 'NOT_FOUND' | 'NO_RESPONSE'; since: string }
   createdAt: string
   specialtyIds: string[]
   credentials: MockProfessionalCredential[]

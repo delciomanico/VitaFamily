@@ -224,6 +224,12 @@ export interface ValidationCase {
   createdAt: string
 }
 
+/** Ocorrência da revalidação pela Ordem para intervenção manual; nunca cancela o perfil (ADR-042). */
+export interface OrderAlert {
+  reason: 'NOT_FOUND' | 'NO_RESPONSE'
+  since: string
+}
+
 export interface AdminProfessionalItem {
   id: string
   displayName?: string
@@ -232,6 +238,7 @@ export interface AdminProfessionalItem {
   submittedAt?: string
   specialties: Specialty[]
   credentialCount: number
+  orderAlert?: OrderAlert
   createdAt: string
 }
 
@@ -244,6 +251,8 @@ export interface AdminProfessionalFilters {
   status?: ProfessionalValidationStatus
   category?: SpecialtyCategory
   q?: string
+  /** Só os com ocorrência de revalidação da Ordem por tratar (ADR-042). */
+  orderAlert?: boolean
   cursor?: string
 }
 
@@ -264,6 +273,8 @@ export interface AdminProfessionalDetail {
   credentials: ProfessionalCredential[]
   /** Mais recente primeiro. */
   history: ValidationCase[]
+  validationMethod?: 'ORDER_AUTOMATIC' | 'MANUAL'
+  orderAlert?: OrderAlert
   createdAt: string
 }
 

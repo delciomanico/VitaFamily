@@ -41,11 +41,12 @@ export function AdminProfessionalsPage() {
   const [status, setStatus] = useState<ProfessionalValidationStatus>('PENDING_REVIEW')
   const [category, setCategory] = useState<'' | SpecialtyCategory>('')
   const [search, setSearch] = useState('')
+  const [onlyAlerts, setOnlyAlerts] = useState(false)
   const term = search.trim()
   const q = term.length >= MIN_SEARCH_LENGTH ? term : undefined
 
-  const filters: AdminProfessionalFilters = { status, category: category || undefined, q }
-  const { state, reload } = useAsync(() => professionalAdminService.list(filters), [status, category, q])
+  const filters: AdminProfessionalFilters = { status, category: category || undefined, q, orderAlert: onlyAlerts || undefined }
+  const { state, reload } = useAsync(() => professionalAdminService.list(filters), [status, category, q, onlyAlerts])
 
   // Páginas seguintes guardam a primeira página a que pertencem: ao mudar filtros, deixam de valer.
   const [extra, setExtra] = useState<{ base: AdminProfessionalPage; items: AdminProfessionalItem[]; nextCursor: string | null } | null>(
@@ -88,6 +89,15 @@ export function AdminProfessionalsPage() {
           value={category}
           onChange={(event) => setCategory(event.target.value as '' | SpecialtyCategory)}
         />
+        <Select
+          label="Ocorrências da Ordem"
+          options={[
+            { value: '', label: 'Todos' },
+            { value: 'true', label: 'Só com ocorrência por tratar' },
+          ]}
+          value={onlyAlerts ? 'true' : ''}
+          onChange={(event) => setOnlyAlerts(event.target.value === 'true')}
+        />
         <Input
           label="Pesquisar"
           type="search"
@@ -116,6 +126,7 @@ export function AdminProfessionalsPage() {
                     <ValidationStatusBadge status={item.validationStatus} />
                   </span>
                   <span className="truncate text-sm text-muted">{item.email}</span>
+                  {item.orderAlert && <span className="text-sm font-medium text-warning">Ocorrência da Ordem: intervenção manual</span>}
                   <span className="text-sm text-muted">
                     {item.specialties.map((specialty) => specialty.name).join(', ') || 'Sem especialidades'} ·{' '}
                     {formatCount(item.credentialCount, 'credencial', 'credenciais')}

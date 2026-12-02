@@ -37,6 +37,7 @@ const apiImpl: typeof mockImpl = {
     if (filters?.status) search.set('status', filters.status)
     if (filters?.category) search.set('category', filters.category)
     if (filters?.q) search.set('q', filters.q)
+    if (filters?.orderAlert) search.set('orderAlert', 'true')
     if (filters?.cursor) search.set('cursor', filters.cursor)
     const text = search.toString()
     return api<AdminProfessionalPage>(`/professionals${text ? `?${text}` : ''}`).then((page) => ({
