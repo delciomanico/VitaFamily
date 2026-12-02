@@ -125,4 +125,14 @@ describe('ocorrência da revalidação da Ordem (admin)', () => {
     expect(detail.orderAlert?.reason).toBe('NOT_FOUND')
     expect(detail.validationStatus).toBe('APPROVED')
   })
+
+  it('o técnico dispensa a ocorrência; sem ocorrência por tratar dá erro', async () => {
+    const record = professionalDb.professionals.find((p) => p.id === 'pro_aprovada')!
+    record.orderAlert = { reason: 'NO_RESPONSE', since: new Date().toISOString() }
+    const { professionalAdminService } = await import('@/services/professionalAdmin.service')
+    const after = await professionalAdminService.dismissOrderAlert('pro_aprovada')
+    expect(after.orderAlert).toBeUndefined()
+    expect(after.validationStatus).toBe('APPROVED')
+    await expect(professionalAdminService.dismissOrderAlert('pro_aprovada')).rejects.toMatchObject({ code: 'INVALID_STATE_TRANSITION' })
+  })
 })

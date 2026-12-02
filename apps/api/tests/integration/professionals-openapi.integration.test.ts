@@ -117,15 +117,15 @@ describe("TC-MKT-36: conformidade OpenAPI das operações de professionals (cont
     await h.stop();
   });
 
-  it("(a) contagem: exatamente 35 operações (8 de auth; 28 em /professional-portal/*; 7 em /admin/*), 7 públicas", () => {
-    // Número real contado em docs/05-api/openapi.yaml (parser por linhas): 35 (34 de MK1 + validateProfessionalByOrder, ADR-042). Se o contrato mudar, este teste deve mudar com ele.
-    expect(OPS).toHaveLength(35);
+  it("(a) contagem: exatamente 36 operações (8 de auth; 28 em /professional-portal/*; 8 em /admin/*), 7 públicas", () => {
+    // Número real contado em docs/05-api/openapi.yaml (parser por linhas): 36 (34 de MK1 + validateProfessionalByOrder + adminDismissProfessionalOrderAlert, ADR-042). Se o contrato mudar, este teste deve mudar com ele.
+    expect(OPS).toHaveLength(36);
     expect(OPS.filter((o) => o.path.startsWith("/professional-portal/auth/"))).toHaveLength(8);
     expect(OPS.filter((o) => o.path.startsWith("/professional-portal/"))).toHaveLength(28);
-    expect(OPS.filter((o) => o.path.startsWith("/admin/"))).toHaveLength(7);
+    expect(OPS.filter((o) => o.path.startsWith("/admin/"))).toHaveLength(8);
     expect(OPS.filter((o) => o.security === "public")).toHaveLength(7);
     expect(OPS.filter((o) => o.security === "professional")).toHaveLength(21); // inclui /auth/logout
-    expect(OPS.filter((o) => o.security === "user")).toHaveLength(7); // /admin/* herdam o bearerAuth global
+    expect(OPS.filter((o) => o.security === "user")).toHaveLength(8); // /admin/* herdam o bearerAuth global
   });
 
   describe("(b) rota montada e protegida: sem token nunca 404/405/500", () => {

@@ -167,6 +167,25 @@ describe("integração: validação automática pela Ordem (ADR-042)", () => {
       expect((await h.pool.query("SELECT order_alert_reason FROM professionals WHERE id = $1", [a.professionalId])).rows[0].order_alert_reason).toBe("NO_RESPONSE");
       h.orderRegistry.down = false;
     });
+
+    it("apaga a ocorrência, reinicia o prazo, audita, e sem ocorrência ⇒ 409; só PLATFORM_ADMIN", async () => {
+      const a = await approve("9106");
+      h.clock.advance(31 * DAY);
+      setMembers();
+      await h.jobs.revalidateOrder();
+      const admin = await h.adminToken();
+      const url = `${API}/admin/professionals/${a.professionalId}/order-alert/dismiss`;
+      await request(h.app).post(url).set("Authorization", `Bearer ${a.token}`).expect(401);
+      const done = await request(h.app).post(url).set("Authorization", `Bearer ${admin}`).expect(200);
+      expect(done.body).toMatchObject({ validationStatus: "APPROVED", orderAlert: null });
+      const row = (await h.pool.query("SELECT order_alert_reason, order_checked_at FROM professionals WHERE id = $1", [a.professionalId])).rows[0];
+      expect(row.order_alert_reason).toBeNull();
+      expect(row.order_checked_at).not.toBeNull();
+      const audit = await h.pool.query("SELECT metadata FROM audit_logs WHERE action = 'ADMIN_PROFESSIONAL_ORDER_ALERT_DISMISS' AND resource_id = $1", [a.professionalId]);
+      expect(audit.rows).toHaveLength(1);
+      expect(JSON.stringify(audit.rows[0].metadata)).not.toContain("9106");
+      await request(h.app).post(url).set("Authorization", `Bearer ${admin}`).expect(409);
+    });
   });
 
   it("formato inválido do n.º ⇒ 422 sem consultar a Ordem", async () => {

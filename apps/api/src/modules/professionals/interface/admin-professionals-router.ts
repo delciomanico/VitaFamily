@@ -18,6 +18,7 @@ export interface AdminProfessionalsController {
   list: (actor: AdminActor, query: AdminListQuery) => Promise<AdminProfessionalPageView>;
   get: (actor: AdminActor, professionalId: string) => Promise<AdminProfessionalDetailView>;
   decide: (actor: AdminActor, professionalId: string, input: { decision: ProfessionalDecision; reason?: string }, ctx: RequestContext) => Promise<AdminProfessionalDetailView>;
+  dismissOrderAlert: (actor: AdminActor, professionalId: string, ctx: RequestContext) => Promise<AdminProfessionalDetailView>;
   downloadCredential: (actor: AdminActor, professionalId: string, credentialId: string, ctx: RequestContext) => Promise<AdminCredentialDownload>;
 }
 
@@ -94,6 +95,14 @@ export function createAdminProfessionalsRouter(controller: AdminProfessionalsCon
     asyncHandler(async (req, res) => {
       const body = req.body as { decision: ProfessionalDecision; reason?: string };
       const detail = await controller.decide(requireAdminActor(), requireParam(req, "professionalId"), { decision: body.decision, ...(body.reason !== undefined ? { reason: body.reason } : {}) }, buildRequestContext(req));
+      res.set("Cache-Control", "no-store").json(toDetailResponse(detail));
+    }),
+  );
+
+  router.post(
+    "/admin/professionals/:professionalId/order-alert/dismiss",
+    asyncHandler(async (req, res) => {
+      const detail = await controller.dismissOrderAlert(requireAdminActor(), requireParam(req, "professionalId"), buildRequestContext(req));
       res.set("Cache-Control", "no-store").json(toDetailResponse(detail));
     }),
   );

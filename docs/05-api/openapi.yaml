@@ -9563,6 +9563,40 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /admin/professionals/{professionalId}/order-alert/dismiss:
+    post:
+      tags: [Admin]
+      operationId: adminDismissProfessionalOrderAlert
+      summary: "Dispensar a ocorrência da Ordem (verificação manual feita pelo técnico)."
+      description: "Autorização: PLATFORM_ADMIN. ADR-042: o técnico confirmou à mão a inscrição na Ordem dos Médicos; apaga a ocorrência (orderAlert) e conta como reconfirmação (reinicia o prazo de 30 dias). Sem ocorrência por tratar ⇒ INVALID_STATE_TRANSITION. Auditoria sem dados da Ordem."
+      parameters:
+        - { name: professionalId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminProfessionalDetail" }
+        '401':
+          description: "UNAUTHENTICATED"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '403':
+          description: "FORBIDDEN"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '404':
+          description: "NOT_FOUND"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        '409':
+          description: "INVALID_STATE_TRANSITION"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /admin/professionals/{professionalId}/credentials/{credentialId}/file:
     get:
       tags: [Admin]

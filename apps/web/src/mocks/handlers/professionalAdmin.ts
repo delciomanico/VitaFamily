@@ -128,6 +128,16 @@ export function adminDecideProfessional(professionalId: string, input: Professio
   })
 }
 
+/** Dispensa a ocorrência da Ordem (verificação manual do técnico); sem ocorrência ⇒ INVALID_STATE_TRANSITION. */
+export function adminDismissProfessionalOrderAlert(professionalId: string): Promise<AdminProfessionalDetail> {
+  return respond(() => {
+    const record = recordOf(professionalId)
+    if (!record.orderAlert) throw new AppError('INVALID_STATE_TRANSITION')
+    record.orderAlert = undefined
+    return detailOf(record)
+  })
+}
+
 /** Download mediado e auditado; só `CLEAN` (`PENDING`/`INFECTED` ⇒ 409). */
 export function adminDownloadProfessionalCredential(professionalId: string, credentialId: string): Promise<Blob> {
   return respondBlob(() => {

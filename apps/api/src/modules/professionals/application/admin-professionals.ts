@@ -238,6 +238,39 @@ export function createAdminDecideProfessionalUseCase<Trx>(deps: ProfessionalsDep
   };
 }
 
+/**
+ * `POST /admin/professionals/{id}/order-alert/dismiss` (ADR-042): o técnico verificou a inscrição na Ordem à mão e dispensa a
+ * ocorrência. Conta como reconfirmação (`order_checked_at = agora`, reinicia o prazo de 30 dias). Sem ocorrência por tratar ⇒
+ * `INVALID_STATE_TRANSITION`. Auditoria sem dados da Ordem.
+ */
+export function createAdminDismissOrderAlertUseCase<Trx>(deps: ProfessionalsDeps<Trx>) {
+  return async function adminDismissOrderAlert(actor: AdminActor, professionalId: string, context: RequestContext): Promise<AdminProfessionalDetailView> {
+    assertPlatformAdmin(actor);
+    const now = deps.clock.now();
+    return deps.withTransaction(async (trx) => {
+      const record = await deps.profileRepo.findByIdForUpdate(trx, professionalId);
+      if (!record) throw new NotFoundError();
+      if (!record.orderAlertReason) {
+        throw new DomainError("INVALID_STATE_TRANSITION", { detail: "Não há ocorrência da Ordem por tratar." });
+      }
+      await deps.profileRepo.markOrderChecked(trx, record.id, now);
+      await deps.audit.record(trx, {
+        occurredAt: now,
+        actorType: "PLATFORM_ADMIN",
+        actorUserId: actor.userId,
+        action: "ADMIN_PROFESSIONAL_ORDER_ALERT_DISMISS",
+        resourceType: "Professional",
+        resourceId: record.id,
+        result: "SUCCESS",
+        requestId: context.requestId,
+        metadata: { reason: record.orderAlertReason },
+        ...auditContextFields(context),
+      });
+      return buildDetail(deps, trx, record.id);
+    });
+  };
+}
+
 export interface AdminCredentialDownload {
   stream: Readable;
   contentType: CredentialRecord["contentType"];

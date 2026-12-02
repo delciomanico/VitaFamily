@@ -98,6 +98,20 @@ export function AdminProfessionalDetailPage() {
 
   const needsReason = decision !== null && DECISIONS_NEEDS_REASON.includes(decision)
 
+  async function dismissAlert() {
+    setDeciding(true)
+    try {
+      const next = await professionalAdminService.dismissOrderAlert(professionalId)
+      setUpdated({ id: professionalId, detail: next })
+      toast.show('Ocorrência dispensada.')
+    } catch (error) {
+      toast.show(errorMessage(error), 'error')
+      if (isAppError(error, 'INVALID_STATE_TRANSITION')) refresh()
+    } finally {
+      setDeciding(false)
+    }
+  }
+
   async function decide(value: ProfessionalDecision, text?: string) {
     setDeciding(true)
     try {
@@ -183,9 +197,14 @@ export function AdminProfessionalDetailPage() {
         <dl className="flex flex-col gap-2">
           {detail.statusReason && <InfoRow label="Motivo">{detail.statusReason}</InfoRow>}
           {detail.orderAlert && (
-            <p role="alert" className="rounded-xl bg-warning-soft px-4 py-3 text-sm font-medium">
-              {orderAlertLabel[detail.orderAlert.reason]} (desde {formatShortDateLuanda(detail.orderAlert.since)})
-            </p>
+            <div role="alert" className="flex flex-col gap-3 rounded-xl bg-warning-soft px-4 py-3 text-sm">
+              <p className="font-medium">
+                {orderAlertLabel[detail.orderAlert.reason]} (desde {formatShortDateLuanda(detail.orderAlert.since)})
+              </p>
+              <Button variant="secondary" size="sm" className="self-start" loading={deciding} onClick={() => void dismissAlert()}>
+                Confirmei na Ordem — dispensar
+              </Button>
+            </div>
           )}
           <InfoRow label="Estado desde">{formatWhenLuanda(detail.statusChangedAt)}</InfoRow>
           <InfoRow label="Submetido">{detail.submittedAt ? formatShortDateLuanda(detail.submittedAt) : 'Ainda não'}</InfoRow>

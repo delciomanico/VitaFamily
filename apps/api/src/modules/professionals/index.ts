@@ -36,7 +36,7 @@ import { createDeleteFilesUseCase, createScanCredentialUseCase } from "./applica
 import { KyselyCredentialRepository, KyselyFileDeletionRepository } from "./infrastructure/credential-repo.js";
 import { registerDeleteFilesWorker, registerScanCredentialWorker } from "./infrastructure/jobs.js";
 import { StorageCredentialFileStore } from "./infrastructure/storage-file-store.js";
-import { createAdminDecideProfessionalUseCase, createAdminDownloadCredentialUseCase, createAdminGetProfessionalUseCase, createAdminListProfessionalsUseCase } from "./application/admin-professionals.js";
+import { createAdminDecideProfessionalUseCase, createAdminDismissOrderAlertUseCase, createAdminDownloadCredentialUseCase, createAdminGetProfessionalUseCase, createAdminListProfessionalsUseCase } from "./application/admin-professionals.js";
 import { KyselyAdminProfessionalRepository } from "./infrastructure/admin-repo.js";
 import { createAdminProfessionalsRouter } from "./interface/admin-professionals-router.js";
 import { createCreateOfferUseCase, createListOffersUseCase, createUpdateOfferUseCase } from "./application/offers.js";
@@ -204,6 +204,7 @@ export function createProfessionalsModule(deps: ProfessionalsModuleDeps): Profes
       list: createAdminListProfessionalsUseCase(useCaseDeps),
       get: createAdminGetProfessionalUseCase(useCaseDeps),
       decide: createAdminDecideProfessionalUseCase(useCaseDeps),
+      dismissOrderAlert: createAdminDismissOrderAlertUseCase(useCaseDeps),
       downloadCredential: createAdminDownloadCredentialUseCase(useCaseDeps),
     }),
   );

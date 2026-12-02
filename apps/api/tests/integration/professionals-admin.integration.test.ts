@@ -896,12 +896,13 @@ describe("integração: validação pelo admin (MK1 S7)", () => {
   // ---------------------------------------------------------------- (6) TC-AZ-MKT-04 autorização e inventário
 
   describe("(6) TC-AZ-MKT-04 autorização e inventário de rotas", () => {
-    it("inventário do openapi: /admin/professionals* tem exatamente GET lista, GET detalhe, POST decisions e GET ficheiro", () => {
+    it("inventário do openapi: /admin/professionals* tem exatamente GET lista, GET detalhe, POST decisions, POST order-alert/dismiss e GET ficheiro", () => {
       const paths = [...openApiPaths()].filter(([p]) => p.startsWith("/admin/professionals"));
       expect(Object.fromEntries(paths)).toEqual({
         "/admin/professionals": ["get"],
         "/admin/professionals/{professionalId}": ["get"],
         "/admin/professionals/{professionalId}/decisions": ["post"],
+        "/admin/professionals/{professionalId}/order-alert/dismiss": ["post"],
         "/admin/professionals/{professionalId}/credentials/{credentialId}/file": ["get"],
       });
     });

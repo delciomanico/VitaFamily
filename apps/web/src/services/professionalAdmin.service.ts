@@ -21,6 +21,7 @@ const mockImpl = {
   get: (professionalId: string): Promise<AdminProfessionalDetail> => mock.adminGetProfessional(professionalId),
   decide: (professionalId: string, input: ProfessionalDecisionInput): Promise<AdminProfessionalDetail> =>
     mock.adminDecideProfessional(professionalId, input),
+  dismissOrderAlert: (professionalId: string): Promise<AdminProfessionalDetail> => mock.adminDismissProfessionalOrderAlert(professionalId),
   downloadCredential: (professionalId: string, credentialId: string): Promise<Blob> =>
     mock.adminDownloadProfessionalCredential(professionalId, credentialId),
   listSpecialties: (): Promise<AdminSpecialty[]> => mock.adminListSpecialties(),
@@ -48,6 +49,8 @@ const apiImpl: typeof mockImpl = {
   get: (professionalId) => api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}`),
   decide: (professionalId, input) =>
     api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/decisions`, { method: 'POST', body: input }),
+  dismissOrderAlert: (professionalId) =>
+    api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/order-alert/dismiss`, { method: 'POST' }),
   downloadCredential: (professionalId, credentialId) =>
     adminApiFetchBlob(`/admin/professionals/${encodeURIComponent(professionalId)}/credentials/${encodeURIComponent(credentialId)}/file`),
   listSpecialties: () => api<AdminSpecialty[]>('/specialties'),
