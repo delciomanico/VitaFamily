@@ -174,7 +174,7 @@ describe("integração: validação automática pela Ordem (ADR-042)", () => {
       setMembers();
       await h.jobs.revalidateOrder();
       const admin = await h.adminToken();
-      const url = `${API}/admin/professionals/${a.professionalId}/order-alert/dismiss`;
+      const url = `${API}/admin/professionals/${a.professionalId}/registry-alert/dismiss`;
       await request(h.app).post(url).set("Authorization", `Bearer ${a.token}`).expect(401);
       const done = await request(h.app).post(url).set("Authorization", `Bearer ${admin}`).expect(200);
       expect(done.body).toMatchObject({ validationStatus: "APPROVED", orderAlert: null });

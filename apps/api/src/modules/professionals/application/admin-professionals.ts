@@ -239,7 +239,7 @@ export function createAdminDecideProfessionalUseCase<Trx>(deps: ProfessionalsDep
 }
 
 /**
- * `POST /admin/professionals/{id}/order-alert/dismiss` (ADR-042): o técnico verificou a inscrição na Ordem à mão e dispensa a
+ * `POST /admin/professionals/{id}/registry-alert/dismiss` (ADR-042): o técnico verificou a inscrição na Ordem à mão e dispensa a
  * ocorrência. Conta como reconfirmação (`order_checked_at = agora`, reinicia o prazo de 30 dias). Sem ocorrência por tratar ⇒
  * `INVALID_STATE_TRANSITION`. Auditoria sem dados da Ordem.
  */

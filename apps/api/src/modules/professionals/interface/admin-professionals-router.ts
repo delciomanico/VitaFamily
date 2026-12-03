@@ -67,7 +67,9 @@ export function createAdminProfessionalsRouter(controller: AdminProfessionalsCon
       const category = str(req, "category") as AdminListQuery["category"];
       const q = str(req, "q");
       const cursor = str(req, "cursor");
-      const orderAlert = String(req.query.orderAlert) === "true";
+      // O validador OpenAPI converte para booleano; a string cobre o caso sem coerção.
+      const rawAlert: unknown = req.query.orderAlert;
+      const orderAlert = rawAlert === true || rawAlert === "true";
       const page = await controller.list(requireAdminActor(), {
         ...(status ? { status } : {}),
         ...(category ? { category } : {}),
@@ -100,7 +102,7 @@ export function createAdminProfessionalsRouter(controller: AdminProfessionalsCon
   );
 
   router.post(
-    "/admin/professionals/:professionalId/order-alert/dismiss",
+    "/admin/professionals/:professionalId/registry-alert/dismiss",
     asyncHandler(async (req, res) => {
       const detail = await controller.dismissOrderAlert(requireAdminActor(), requireParam(req, "professionalId"), buildRequestContext(req));
       res.set("Cache-Control", "no-store").json(toDetailResponse(detail));

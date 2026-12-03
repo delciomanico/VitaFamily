@@ -9563,7 +9563,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
-  /admin/professionals/{professionalId}/order-alert/dismiss:
+  /admin/professionals/{professionalId}/registry-alert/dismiss:
     post:
       tags: [Admin]
       operationId: adminDismissProfessionalOrderAlert

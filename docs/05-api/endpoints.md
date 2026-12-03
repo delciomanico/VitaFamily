@@ -2081,7 +2081,7 @@ As rotas `/clinic-portal/*` usam um **token distinto** do de User: `Authorizatio
 - **ERRORS:** `NOT_FOUND`, `INVALID_STATE_TRANSITION`, `VALIDATION_ERROR`, `FORBIDDEN`, `UNAUTHENTICATED`
 - **BUSINESS RULES:** BR-MKT-15/18/19/20. Auditoria `ADMIN_PROFESSIONAL_APPROVE|REJECT|REQUEST_INFO|SUSPEND|REACTIVATE` (`metadata.fromStatus`/`toStatus`; sem o motivo).
 
-### `POST /admin/professionals/{professionalId}/order-alert/dismiss`  — adminDismissProfessionalOrderAlert
+### `POST /admin/professionals/{professionalId}/registry-alert/dismiss`  — adminDismissProfessionalOrderAlert
 - **AUTHORIZATION:** PLATFORM_ADMIN
 - **DESCRIPTION:** Dispensar a ocorrência da Ordem (o técnico verificou a inscrição à mão). Conta como reconfirmação e reinicia o prazo de 30 dias.
 - **REQUEST:** —

@@ -50,7 +50,7 @@ const apiImpl: typeof mockImpl = {
   decide: (professionalId, input) =>
     api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/decisions`, { method: 'POST', body: input }),
   dismissOrderAlert: (professionalId) =>
-    api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/order-alert/dismiss`, { method: 'POST' }),
+    api<AdminProfessionalDetail>(`/professionals/${encodeURIComponent(professionalId)}/registry-alert/dismiss`, { method: 'POST' }),
   downloadCredential: (professionalId, credentialId) =>
     adminApiFetchBlob(`/admin/professionals/${encodeURIComponent(professionalId)}/credentials/${encodeURIComponent(credentialId)}/file`),
   listSpecialties: () => api<AdminSpecialty[]>('/specialties'),
